@@ -39,6 +39,12 @@ class Instance {
      *********************************************************/
     std::vector<std::vector<double>> costs;
 
+    /*******************************************************
+     * The largest edge cost; kruskal sizes its exact keys
+     * by it, and is_valid checks it bounds every cost.
+     *******************************************************/
+    double max_cost = 0.0;
+
   private:
     /*************************************************
      * Builds the edges and their costs from coord.

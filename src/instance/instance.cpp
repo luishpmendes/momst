@@ -15,6 +15,7 @@ double euc_2d(const std::pair<double, double> &a,
 void Instance::init() {
     this->edges.clear();
     this->costs.clear();
+    this->max_cost = 0.0;
 
     for (unsigned u = 0; u < this->num_vertices; u++) {
         for (unsigned v = u + 1; v < this->num_vertices; v++) {
@@ -22,6 +23,7 @@ void Instance::init() {
 
             for (unsigned i = 0; i < this->num_objectives; i++) {
                 cost[i] = euc_2d(this->coord[i][u], this->coord[i][v]);
+                this->max_cost = std::max(this->max_cost, cost[i]);
             }
 
             this->edges.emplace_back(u, v);
@@ -54,7 +56,8 @@ bool Instance::is_valid() const {
         }
 
         for (double cost : this->costs[e]) {
-            if (!(cost >= 0.0) || cost != std::floor(cost)) {
+            if (!(cost >= 0.0) || cost != std::floor(cost) ||
+                cost > this->max_cost) {
                 return false;
             }
         }

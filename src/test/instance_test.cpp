@@ -4,29 +4,32 @@
 #include <iostream>
 #include <string>
 
-int main() {
+// Usage: instance_test [<instances_directory>], default results/instances.
+int main(int argc, char *argv[]) {
+    const std::string directory = argc > 1 ? argv[1] : "results/instances";
     const std::string letters = "ABCDE";
     std::vector<std::string> names;
 
-    for (unsigned a = 0; a < letters.size(); a++) {
-        for (unsigned b = a + 1; b < letters.size(); b++) {
-            names.push_back(std::string("kro") + letters[a] + letters[b] +
-                            "100");
+    for (unsigned n : {100u, 200u, 500u, 1000u, 2000u}) {
+        for (unsigned mask = 1; mask < 32; mask++) {
+            std::string name = "kro";
 
-            for (unsigned c = b + 1; c < letters.size(); c++) {
-                names.push_back(std::string("kro") + letters[a] + letters[b] +
-                                letters[c] + "100");
+            for (unsigned l = 0; l < letters.size(); l++) {
+                if (mask >> l & 1) {
+                    name += letters[l];
+                }
+            }
+
+            if (name.size() >= 5) {
+                names.push_back(name + std::to_string(n));
             }
         }
     }
 
-    names.push_back("kroAB150");
-    names.push_back("kroAB200");
-
-    assert(names.size() == 22);
+    assert(names.size() == 130);
 
     for (const auto &name : names) {
-        std::ifstream ifs("instances/" + name + ".txt");
+        std::ifstream ifs(directory + "/" + name + ".txt");
         momst::Instance instance;
 
         assert(ifs.is_open());
@@ -38,7 +41,7 @@ int main() {
 
         assert(instance.num_objectives == m);
         assert(instance.num_vertices == n);
-        assert(instance.edges.size() == n * (n - 1) / 2);
+        assert(instance.edges.size() == std::size_t(n) * (n - 1) / 2);
         assert(instance.is_valid());
 
         std::cout << name << " OK" << std::endl;
@@ -51,7 +54,7 @@ int main() {
     assert(momst::euc_2d({0, 0}, {1.5, 2}) == 3.0);
 
     {
-        std::ifstream ifs("instances/kroAB100.txt");
+        std::ifstream ifs(directory + "/kroAB100.txt");
         momst::Instance instance;
         ifs >> instance;
 

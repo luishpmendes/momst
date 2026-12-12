@@ -2,3 +2,8 @@ bin
 .venv
 __pycache__
 *.swp
+# Bulky or machine-specific outputs; the instances, CSVs and plots stay tracked.
+results/fronts/
+results/hypervolume/
+results/logs/
+results/smoke/

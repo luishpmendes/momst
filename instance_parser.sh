@@ -1,39 +1,42 @@
 #!/bin/bash
-# Builds the 22 MOMST instances: every pair and triple of kroA100-kroE100,
-# plus kroAB150 and kroAB200, one TSPLIB EUC_2D file per objective.
+# Builds the 130 MOMST instances: for n = 100, 200, 500, 1000 and 2000, every
+# combination of 2 to 5 of kroA-kroE, one TSPLIB EUC_2D file per objective.
+# Inputs come from instances/ or, failing that, from the variants written by
+# instance_generator.sh.
 set -euo pipefail
 cd "$(dirname "$(realpath "$0")")"
+out="${RESULTS_DIR:-results}/instances"
+mkdir -p "${out}"
 
 make instance_parser_exec
 
-# parse <instance> <tsp>...: writes instances/<instance>.txt.
-parse() {
-    local instance=$1 args=() i=0
-    shift
-    for tsp in "$@"
-    do
-        args+=(--instance-$i "instances/${tsp}.tsp")
-        i=$((i+1))
-    done
-    ./bin/exec/instance_parser_exec "${args[@]}" > "instances/${instance}.txt"
-}
-
 letters=(A B C D E)
 
-for ((a=0;a<5;a++))
+for n in 100 200 500 1000 2000
 do
-    for ((b=a+1;b<5;b++))
+    # Bit l of mask selects letter l, so names list the letters in order.
+    for ((mask=1;mask<32;mask++))
     do
-        A=${letters[a]}
-        B=${letters[b]}
-        parse kro${A}${B}100 kro${A}100 kro${B}100
-        for ((c=b+1;c<5;c++))
+        name=kro
+        args=()
+        i=0
+        for ((l=0;l<5;l++))
         do
-            C=${letters[c]}
-            parse kro${A}${B}${C}100 kro${A}100 kro${B}100 kro${C}100
+            if (( mask >> l & 1 ))
+            then
+                tsp="instances/kro${letters[l]}${n}.tsp"
+                [ -f "${tsp}" ] || tsp="${out}/tsp/kro${letters[l]}${n}.tsp"
+                name+=${letters[l]}
+                args+=(--instance-$i "${tsp}")
+                i=$((i+1))
+            fi
         done
+        file="${out}/${name}${n}.txt"
+        # Skipping existing files makes the step resumable; output is deterministic.
+        if (( i >= 2 )) && [ ! -f "${file}" ]
+        then
+            ./bin/exec/instance_parser_exec "${args[@]}" > "${file}.tmp"
+            mv "${file}.tmp" "${file}"
+        fi
     done
 done
-
-parse kroAB150 kroA150 kroB150
-parse kroAB200 kroA200 kroB200

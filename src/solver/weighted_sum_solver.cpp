@@ -1,7 +1,10 @@
 #include "solver/weighted_sum_solver.hpp"
 #include <algorithm>
 #include <cassert>
+#include <chrono>
+#include <cmath>
 #include <numeric>
+#include <stdexcept>
 #include <pagmo/utils/multi_objective.hpp>
 #include <random>
 #include <tuple>
@@ -53,14 +56,34 @@ class Disjoint_Set_Forest {
 std::vector<double> kruskal(const Instance &instance,
                             const std::vector<double> &lambda) {
     const unsigned m = instance.num_objectives, n = instance.num_vertices;
-    std::vector<std::tuple<double, double, std::size_t>> order(
+    // The key lambda . c(e) is computed exactly, as 2^S lambda . c(e) in
+    // __int128: a floating-point sum would split real ties by rounding and
+    // skip the tie key. The weights sum to 1, so no key exceeds max_cost, and
+    // S = 125 - floor(log2(max_cost)) keeps every partial sum below 2^127;
+    // lambda_i 2^S is an exact integer unless 0 < lambda_i < 2^(52 - S).
+    const int scale = 125 - std::ilogb(std::max(instance.max_cost, 1.0));
+    std::vector<__int128> scaled(m);
+
+    for (unsigned i = 0; i < m; i++) {
+        const double x = std::ldexp(lambda[i], scale);
+
+        if (x != std::floor(x)) {
+            throw std::invalid_argument("Weight " + std::to_string(lambda[i]) +
+                                        " is too small for an exact key.");
+        }
+
+        scaled[i] = static_cast<__int128>(x);
+    }
+
+    std::vector<std::tuple<__int128, double, std::size_t>> order(
         instance.edges.size());
 
     for (std::size_t e = 0; e < instance.edges.size(); e++) {
-        double key = 0.0, tie = 0.0;
+        __int128 key = 0;
+        double tie = 0.0;
 
         for (unsigned i = 0; i < m; i++) {
-            key += lambda[i] * instance.costs[e][i];
+            key += scaled[i] * static_cast<long>(instance.costs[e][i]);
             tie += instance.costs[e][i];
         }
 
@@ -116,19 +139,65 @@ non_dominated(std::vector<std::vector<double>> points) {
     return front;
 }
 
-std::vector<std::vector<double>> solve(const Instance &instance,
-                                       unsigned num_weights,
-                                       const std::string &method,
-                                       unsigned seed) {
+std::vector<unsigned> snapshot_schedule(unsigned num_weights,
+                                        unsigned num_snapshots) {
+    if (num_snapshots < 1 || num_weights < num_snapshots) {
+        throw std::invalid_argument("Need 1 <= num_snapshots <= num_weights.");
+    }
+
+    if (num_snapshots == 1) {
+        return {num_weights};
+    }
+
+    std::vector<unsigned> schedule = {1};
+
+    for (unsigned j = 1; j < num_snapshots; j++) {
+        const double factor =
+            std::pow(double(num_weights) / schedule.back(),
+                     1.0 / double(num_snapshots - j));
+        const unsigned next = std::lround(schedule.back() * factor);
+
+        schedule.push_back(
+            std::clamp(next, schedule.back() + 1,
+                       num_weights - (num_snapshots - 1 - j)));
+    }
+
+    return schedule;
+}
+
+std::vector<Snapshot> solve(const Instance &instance, unsigned num_weights,
+                            const std::string &method, unsigned seed,
+                            unsigned num_snapshots) {
+    const auto schedule = snapshot_schedule(num_weights, num_snapshots);
+    const auto start = std::chrono::steady_clock::now();
+    const auto elapsed = [&start]() {
+        return std::chrono::duration<double>(
+                   std::chrono::steady_clock::now() - start)
+            .count();
+    };
     std::mt19937 rng(seed);
     std::vector<std::vector<double>> points;
+    std::vector<Snapshot> snapshots;
 
     for (const auto &lambda : pagmo::decomposition_weights(
              instance.num_objectives, num_weights, method, rng)) {
         points.push_back(kruskal(instance, lambda));
+
+        if (snapshots.size() + 1 < schedule.size() &&
+            points.size() == schedule[snapshots.size()]) {
+            snapshots.push_back({unsigned(points.size()), elapsed(), {}});
+        }
     }
 
-    return non_dominated(std::move(points));
+    auto front = non_dominated(points);
+    snapshots.push_back({num_weights, elapsed(), std::move(front)});
+
+    for (std::size_t j = 0; j + 1 < snapshots.size(); j++) {
+        snapshots[j].front = non_dominated(
+            {points.begin(), points.begin() + snapshots[j].num_weights});
+    }
+
+    return snapshots;
 }
 
 } // namespace momst

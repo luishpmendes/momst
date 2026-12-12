@@ -6,10 +6,12 @@ MKDIR=mkdir -p
 RM=rm -rf
 SRC=$(CURDIR)/src
 BIN=$(CURDIR)/bin
+# The directory instance_test reads the 130 instances from.
+INSTANCES_DIR ?= results/instances
 
 .PHONY : all tests execs clean instance_test weighted_sum_solver_test \
          hypervolume_test instance_parser_exec weighted_sum_solver_exec \
-         hypervolume_calculator_exec
+         hypervolume_calculator_exec instance_generator_exec
 
 # The first rule is the default, so a bare `make` builds instead of cleaning.
 all : execs tests
@@ -34,10 +36,10 @@ $(BIN)/test/instance_test : $(BIN)/instance/instance.o \
 	$(CPP) -o $@ $^ $(CARGS) $(INC)
 	@echo
 
-# Tests run on every invocation; they read instances/ by relative path.
+# Tests run on every invocation.
 instance_test : $(BIN)/test/instance_test
 	@echo "--> Running test..."
-	$(BIN)/test/instance_test
+	$(BIN)/test/instance_test $(INSTANCES_DIR)
 	@echo
 
 $(BIN)/test/weighted_sum_solver_test : $(BIN)/instance/instance.o \
@@ -91,10 +93,19 @@ $(BIN)/exec/hypervolume_calculator_exec : $(BIN)/utils/argument_parser.o \
 
 hypervolume_calculator_exec : $(BIN)/exec/hypervolume_calculator_exec
 
+$(BIN)/exec/instance_generator_exec : $(BIN)/utils/argument_parser.o \
+                                      $(BIN)/exec/instance_generator_exec.o
+	@echo "--> Linking objects..."
+	$(CPP) -o $@ $^ $(CARGS) $(INC)
+	@echo
+
+instance_generator_exec : $(BIN)/exec/instance_generator_exec
+
 tests : instance_test \
         weighted_sum_solver_test \
         hypervolume_test
 
 execs : instance_parser_exec \
         weighted_sum_solver_exec \
-        hypervolume_calculator_exec
+        hypervolume_calculator_exec \
+        instance_generator_exec

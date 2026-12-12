@@ -4,83 +4,92 @@ used as weighted-sum scalarizations.
 
 The study asks which `pagmo::decomposition_weights` method (`"barycentric"`, `"grid"`,
 `"low discrepancy"` or `"random"`) gives the best weighted-sum front for the same number of
-weight vectors, and at what runtime. Each weight vector is solved exactly with Kruskal's
-algorithm. Methods are compared only on raw hypervolume (HV, higher is better) and runtime
-(lower is better), at equal weight counts. The layout, scripts and conventions follow
-[`../motsp`](../motsp).
+weight vectors, and at what runtime. It covers 130 instances with 2–5 objectives and 100–2000
+vertices. Each weight vector is solved exactly with Kruskal's algorithm. Methods are compared only
+on raw hypervolume (HV, higher is better) and runtime (lower is better), at equal weight counts.
+Each run also records five cumulative snapshots of its front, so HV can be followed against
+elapsed time. The layout, scripts and plot style follow [`../motsp`](../motsp).
 
 ## Findings
 
-All 13,200 runs completed: 22 instances × 4 methods × 5 weight counts × 30 runs. The numbers
-below come from `results/summary.csv` and `results/ranks.csv`. A "gap" is
-$(\mathrm{HV}_\mathrm{best} - \mathrm{HV}_\mathrm{method}) / \mathrm{HV}_\mathrm{best}$, measured
-against the best mean HV on the same instance at the same $k$.
+These come from the full study: 13,000 runs (5 per configuration), 6 h 58 min wall time on
+4 cores, 27.7 h of solver time, all in `results/csv/`. Unless stated otherwise, the HV is the
+normalized HV of the final front. A *configuration* is instance × $k$, with HV averaged over its
+5 runs. There are 650 configurations: 250 each for $m$ = 2 and 3, 125 for $m = 4$ and 25 for
+$m = 5$. No configuration had a tie for the best method.
 
-**Hypervolume, two objectives (12 instances).**
+| method | mean ± std | median | min | best configurations ($m$ = 2 / 3 / 4 / 5) |
+|---|---|---|---|---|
+| low discrepancy | **0.954 ± 0.076** | 0.989 | 0.495 | 3 / 143 / 125 / 21 |
+| random | 0.945 ± 0.082 | 0.982 | 0.413 | 0 / 0 / 0 / 4 |
+| grid | 0.910 ± 0.176 | 0.988 | 0.020 | 213 / 107 / 0 / 0 |
+| barycentric | 0.902 ± 0.117 | 0.946 | 0.427 | 34 / 0 / 0 / 0 |
 
-* `"grid"` is best. Its mean HV rank is 1.08–1.50, and it has the best mean HV on 8–11 of the 12
-  instances at every $k$.
-* `"barycentric"` is a close second, with a mean gap of at most 0.034%.
-* `"low discrepancy"` is third, with a mean gap of at most 0.115%.
-* `"random"` is last on every instance at every $k$. Its mean gap is 1.28% at $k = 21$ and falls
-  to 0.05% at $k = 378$.
+* **The number of objectives decides the ranking.**
 
-**Hypervolume, three objectives (10 instances).**
+  | m | barycentric | grid | low discrepancy | random |
+  |---|---|---|---|---|
+  | 2 | 0.9969 | **0.9970** | 0.9966 | 0.9942 |
+  | 3 | 0.9078 | 0.9498 | **0.9597** | 0.9467 |
+  | 4 | 0.7598 | 0.7476 | **0.8861** | 0.8735 |
+  | 5 | 0.6121 | 0.4565 | **0.8004** | 0.7879 |
 
-* `"low discrepancy"` is best on all 10 instances at $k = 21$ and $45$.
-* `"grid"` is best on all 10 instances at every $k \ge 91$, with `"low discrepancy"` within a mean
-  gap of 0.46%.
-* `"random"` is third.
-* `"barycentric"` is last on every instance at every $k$. Its mean gap is 8.1% at $k = 21$
-  (9.6% at worst) and is still 2.9% at $k = 378$.
+  * With 2 objectives the methods are within 0.3% of each other. Grid has the best HV on 213
+    of 250 configurations.
+  * Random is last at $m = 2$ because its weights cluster: it finds fewer distinct trees, for
+    example 271 against 313–317 for the others at $k = 378$.
+  * From 3 objectives on, low discrepancy has the best mean.
+* **Grid needs many weights when $m$ is large.**
+  * At $m = 5$, $k = 15$ ($H = 2$), the grid holds only the 5 vertices and the 10 edge midpoints
+    of the simplex. Each weight then puts its mass on at most 2 of the 5 objectives, giving a normalized HV
+    of 0.051, against 0.533 for low discrepancy.
+  * At $m = 4$, $k = 20$ it scores 0.375 against 0.745.
+  * Grid passes barycentric only from $k = 84$ ($m = 4$) and $k = 210$ ($m = 5$), and stays
+    behind low discrepancy and random at every $k$ for $m \ge 4$.
+  * At $m = 3$ it is the best method at the two largest counts (0.988 and 1.000).
+  * Its spread over instances is the widest of the four methods (std 0.176, min 0.020).
+* **Barycentric gains least from more weights.** Between levels 1 and 5:
 
-The cause is where barycentric puts its weights. At every $k$ it places only 6 weights on the
-boundary of the simplex (the canonical and complementary vertices). The mean of its smallest
-weight component is 0.15, against about 0.11 for uniform sampling and 0.06–0.10 for `"grid"`, so
-the weights cluster toward the centroid. `"grid"` puts $3H$ weights on the simplex edges (78 at
-$k = 378$), and those weights reach the bi-objective trade-off extremes, which contribute most to
-HV.
+  | method | $m = 3$ | $m = 5$ |
+  |---|---|---|
+  | barycentric | 0.826 → 0.965 | 0.445 → 0.754 |
+  | low discrepancy | 0.900 → 0.999 | 0.533 → 1.000 |
 
-**Variability.** The three deterministic methods give the same front in every run (HV std = 0).
-The HV of `"random"` varies little: its coefficient of variation has a median of 0.07% with two
-objectives and 0.37% with three (2.65% at worst, at $k = 21$). Its mean HV is still below the
-best deterministic method in every configuration.
+  At level 5 barycentric is last for every $m \ge 3$.
+* **More weights always help** every method at every $m$ (see `hv_per_num_weights`).
+  * Low discrepancy leads at every count for $m \ge 4$, except $m = 5$, $k = 210$, where
+    random edges it out: 0.951 against 0.948.
+* **The number of vertices barely matters.** From $n = 100$ to $2000$, the means move by less
+  than 0.02:
 
-**Front sizes.** With two objectives, weights collide on the same tree. At $k = 378$ the
-deterministic methods find about 190 distinct points and `"random"` 159, so HV gains flatten as
-$k$ grows. With three objectives almost every weight yields a new tree (`"grid"`: 377.9 of 378).
+  | method | $n = 100$ | $n = 2000$ |
+  |---|---|---|
+  | low discrepancy | 0.949 | 0.959 |
+  | random | 0.940 | 0.952 |
+  | barycentric | 0.900 | 0.907 |
+  | grid | 0.920 | 0.904 |
 
-**Runtime.** Runtime is linear in $k$ and dominated by Kruskal: about 0.20 ms per weight at
-$n = 100$, 0.49 ms at $n = 150$ and 0.92 ms at $n = 200$, in line with $O(|E| \log |E|)$.
-Differences between methods are small:
+  The ranking is the same at every $n$, except that grid drops below barycentric at $n = 2000$.
+* **Grid's early snapshots are poor.** Its lexicographic order makes every prefix cover one corner
+  of the simplex.
 
-* The mean overhead over the fastest method at the same instance and $k$ is at most 4.7% (7.3% at
-  worst), and it shrinks as $k$ grows, to below 1.4% at $k = 378$.
-* `"random"` is consistently fastest (mean runtime rank 1.05–1.27).
-* With three objectives, `"grid"` is slowest.
+  | snapshot | grid | other three methods |
+  |---|---|---|
+  | 3rd (for example 4 of 21 weights) | 0.30 | 0.69–0.77 |
+  | 4th | 0.62 | 0.85–0.90 |
 
-This ordering is not an artefact of the fixed loop order: timing again with the method order
-reversed gave the same ranking. It follows from how often scalarized keys tie in the sort.
-Regular weights (dyadic or $j/H$ fractions) make many exactly equal keys, and the sort then falls
-through to the secondary keys:
-
-* On kroAB100 at $k = 21$, 11–13% of the sorted keys are tied for the three deterministic methods,
-  against 4.5% for `"random"`.
-* On kroABC100, `"grid"` has 17.8% tied keys at $k = 21$ and 4.0% at $k = 378$, against 0.4% for
-  `"random"` and `"low discrepancy"` at $k = 378$.
-
-The median timing coefficient of variation is 0.98%.
-
-**Recommendation.** At equal weight counts:
-
-* Use `"grid"` for two objectives, and for three objectives once $k \ge 91$.
-* Use `"low discrepancy"` for three objectives at small $k$.
-* `"random"` is consistently worse in HV.
-* In its current form, `"barycentric"` is competitive with two objectives but clearly worse with
-  three, because it barely covers the simplex boundary.
-
-Runtime does not separate the methods. The cost of a weight-sum run is set by $k$ and the
-instance size, not by the generator.
+  * Grid catches up only at the last snapshot, so it should not be stopped early.
+  * Pooled over all instances, low discrepancy has the highest mean HV at the 2nd–5th
+    snapshots. At $m = 2$ it ties with barycentric (0.963 and 0.957 at the 3rd).
+  * The first snapshot is a single weight for every method, with a mean HV of 0.048.
+* **Runtime is set by $n$, not by the method.**
+  * One Kruskal call takes 0.23, 1.04, 8.3, 45 and 218 ms at $n$ = 100, 200, 500, 1000 and 2000.
+    That is 4.6–5.4× per doubling of $n$, a little above the ≈4.4× that sorting $n(n-1)/2$
+    edges predicts.
+  * Within the same instance, count and seed, each method is within 8% of the mean of the
+    four. Random is the fastest at every $n$, 1–4% below that mean.
+  * Grid is the slowest at $m = 5$ (+7%).
+  * The cause of these small gaps was not investigated.
 
 ## Problem
 
@@ -94,21 +103,39 @@ therefore yields an inexpensive approximation of the front.
 
 ## Instances
 
-`instance_parser.sh` builds 22 instances in `instances/*.txt` from the TSPLIB files in
-`instances/*.tsp`:
+There are 130 instances: $n \in \{100, 200, 500, 1000, 2000\}$ times every combination of 2–5 of
+the coordinate sets A–E (10 pairs, 10 triples, 5 quadruples and 1 quintuple per size). Objective
+$i$ of `kroXY…n` uses the coordinates of the $i$-th set. Edge costs follow TSPLIB `EUC_2D`
+(Reinelt 1991): $\mathrm{nint}(\sqrt{dx^2 + dy^2})$ with $\mathrm{nint}(x) = \lfloor x + 0.5 \rfloor$.
 
-| Group | Instances | m | n |
-|---|---|---|---|
-| pairs of kroA100–kroE100 | kroAB100, kroAC100, kroAD100, kroAE100, kroBC100, kroBD100, kroBE100, kroCD100, kroCE100, kroDE100 | 2 | 100 |
-| triples of kroA100–kroE100 | kroABC100, kroABD100, kroABE100, kroACD100, kroACE100, kroADE100, kroBCD100, kroBCE100, kroBDE100, kroCDE100 | 3 | 100 |
-| larger pairs | kroAB150, kroAB200 | 2 | 150, 200 |
+| n | A | B | C | D | E |
+|---|---|---|---|---|---|
+| 100 | TSPLIB | TSPLIB | TSPLIB | TSPLIB | TSPLIB |
+| 200 | TSPLIB | TSPLIB | motsp | motsp | generated |
+| 500 | Lust | Lust | motsp | motsp | generated |
+| 1000 | Lust | Lust | motsp | motsp | generated |
+| 2000 | motsp | motsp | motsp | motsp | generated |
 
-Objective $i$ of `kroXY…` uses the coordinates of the $i$-th TSPLIB file. Its edge costs follow
-TSPLIB `EUC_2D` (Reinelt 1991): $\mathrm{nint}(\sqrt{dx^2 + dy^2})$ with
-$\mathrm{nint}(x) = \lfloor x + 0.5 \rfloor$. The parser rejects any file that is not `EUC_2D`,
-has non-consecutive node ids, or whose `DIMENSION` differs from the other files. The file format
-is the one used by `../motsp`: `m n`, then one line per vertex with `x y` for each objective. The
-13 instances that `../motsp/instances` also contains are byte-identical to it.
+* **Inputs** are in `instances/`:
+  * TSPLIB's kroA–E100 and kroA/B200 (Krolak, Felts and Nelson).
+  * Lust's kroA/B500 and kroA/B1000.
+  * The variants that `../motsp/instance_generator.sh` generated ("motsp" in the table). They are
+    copied from `../motsp/instances`, so every instance shared with motsp is the same.
+* **Generated**: `instance_generator.sh` creates kroE200, kroE500, kroE1000 and kroE2000 in
+  `results/instances/tsp/`. It uses motsp's generator, copied verbatim as
+  `src/exec/instance_generator_exec.cpp`, with motsp's settings: uniform integer coordinates in
+  [0, 4000] × [0, 2000]. The seeds are 271828182, 314159265, 161803398 and 141421356.
+* **Why motsp's variants are copied rather than regenerated.** Regenerating them here with
+  motsp's seeds reproduces 7 of the 10 files byte for byte. kroC500, kroD500 and kroC1000 differ
+  by ±1 in a few coordinates, because `std::uniform_int_distribution` is implementation-defined
+  and this toolchain's libstdc++ (GCC 15.2) maps the generator's output differently from the one
+  motsp used. For the same reason, the kroE files are reproducible only with a comparable
+  standard library. They are kept in `results/instances/tsp/`, which git tracks.
+* **Combined instances**: `instance_parser.sh` writes the 130 instances to
+  `results/instances/<name>.txt`, in motsp's format: `m n`, then one line per vertex with `x y`
+  for each objective. The parser rejects any file that is not `EUC_2D`, has non-consecutive node
+  ids, or whose `DIMENSION` differs from the other files. The 24 instances that
+  `../motsp/instances` also contains are byte-identical to it.
 
 ## Method
 
@@ -118,61 +145,90 @@ from branch `feature/new-decomposition` of
 (commit `bb36a3d6`; upstream PR [esa/pagmo2#655](https://github.com/esa/pagmo2/pull/655)). That
 PR adds `"barycentric"`: a deterministic recursive barycentric subdivision of the simplex that
 extends Algorithm 1 of Cid et al. (2023). `"grid"` is the uniform simplex lattice,
-`"low discrepancy"` maps a Halton sequence onto the simplex, and `"random"` samples the simplex
-uniformly. Every method emits the $m$ canonical weights first. `"grid"`, `"barycentric"` and
-`"low discrepancy"` are deterministic, and only `"random"` uses `rng`, a `std::mt19937` seeded
-per run.
+`"low discrepancy"` maps a Halton sequence onto the simplex, and `"random"` samples it uniformly.
+`"barycentric"`, `"low discrepancy"` and `"random"` emit the $m$ canonical weights first.
+`"grid"` emits its lattice in lexicographic order, from $(0,\dots,0,1)$ to $(1,0,\dots,0)$. Only
+`"random"` uses `rng`, a `std::mt19937` seeded per run.
 
-**Weight counts.** The counts are $k \in \{21, 45, 91, 190, 378\}$ for every method. `"grid"`
-accepts any $k$ for $m = 2$ but needs $k = \binom{H+2}{2}$ for $m = 3$. These counts are
-$H = 5, 8, 12, 18, 26$, so all four methods are compared at identical $k$.
+**Weight counts.** Every method uses the same five counts (levels 1–5). `"grid"` needs
+$k = \binom{H+m-1}{m-1}$:
+
+| m | counts | H |
+|---|---|---|
+| 2, 3 | 21, 45, 91, 190, 378 | 5, 8, 12, 18, 26 (any $k$ works for $m = 2$) |
+| 4 | 20, 35, 84, 165, 364 | 3, 4, 6, 8, 11 |
+| 5 | 15, 35, 70, 210, 330 | 2, 3, 4, 6, 7 |
 
 **Weighted-sum MST.** `momst::kruskal` is MST-KRUSKAL from CLRS 3e §23.2 (p. 631). It uses the
-disjoint-set forest of §21.3 (p. 571): MAKE-SET, UNION, LINK with union by rank, and FIND-SET
-with path compression. The loop stops as soon as $n-1$ edges have been accepted, which does not
-change the tree. Edges are sorted by the strict total order
+disjoint-set forest of §21.3 (p. 571), with union by rank and path compression. The loop stops
+once $n-1$ edges are accepted. Edges are sorted by the strict total order
 $(\lambda \cdot c(e),\ \sum_i c_i(e),\ e)$.
 
-The middle key matters. Greedy over a lexicographic key is optimal on a matroid for the weight
-$\lambda + \varepsilon \mathbf{1}$, whose components are all positive. Every returned tree is
-therefore Pareto-optimal, including for the canonical weights such as $(1, 0)$, where plain
-index tie-breaking can return weakly dominated trees. The last key makes the result fully
-deterministic.
+* **Why the middle key.** Greedy over a lexicographic key is optimal on a matroid for
+  $\lambda + \varepsilon \mathbf{1}$, whose components are all positive. Every returned tree is
+  therefore Pareto-optimal, including for weights with zero components, and the result is
+  deterministic.
+* **Why the first key is exact.** It is computed as $2^S \lambda \cdot c(e)$ in `__int128`, with
+  $S = 125 - \lfloor \log_2 \max c \rfloor$ ($S = 113$ here). This is exact because the costs are
+  integers and $\lambda \cdot c \le \max c$. A floating-point sum splits real ties by rounding,
+  so the middle key never applies to them. The brute-force test showed the effect with five
+  objectives: grid weight $(0, \tfrac56, 0, 0, \tfrac16)$ produced a weakly dominated tree. The
+  exact key fixed it at no runtime cost.
 
-The guarantee holds up to floating-point rounding of $\lambda \cdot c(e)$. Two edges whose real
-keys are equal but round apart skip the middle key. This cannot happen for the canonical
-weights, whose keys are exact integers.
+**Snapshots.** `momst::solve` records five cumulative snapshots per run. Snapshot $j$ is taken
+after the first $s_j$ weights. The schedule follows motsp's geometric iteration recurrence
+(`../motsp/src/solver/nsga2/nsga2_solver.cpp`): $s_0 = 1$, then
+$s_j = \mathrm{round}(s_{j-1} \cdot (k / s_{j-1})^{1/(5-j)})$, kept strictly increasing, so
+$s_4 = k$. Snapshots are therefore denser early: $k = 15$ gives 1, 2, 4, 8, 15; $k = 21$ gives 1,
+2, 4, 9, 21; and $k = 378$ gives 1, 4, 18, 82, 378. The schedule starts at 1, not at motsp's
+iteration 0, because a front of no trees is empty.
 
-**Front.** Each run keeps the distinct nondominated objective vectors of its $k$ trees. Duplicates
-are removed with `std::sort` and `std::unique`, and the first front of
-`pagmo::fast_non_dominated_sorting` is kept.
+* The snapshot front is the distinct nondominated objective vectors of those trees.
+* Its time is the solver time elapsed when its last tree is found. The clock starts before weight
+  generation.
+* The last snapshot is the run's final front. Its time, taken after the final nondominated
+  filtering, is the run's runtime.
+* The earlier snapshot fronts are built after the clock stops. Snapshot work, file output and HV
+  are therefore never solver time.
 
 ## Performance measures
 
-* **Hypervolume.** Raw HV from `pagmo::hypervolume` (minimization). Each instance has one common
-  reference point: $1.1 \times$ the componentwise maximum over every front observed on that
-  instance (4 methods × 5 counts × 30 runs = 600 fronts). The points are listed in
-  `results/reference_points.csv`. Every point lies strictly inside the reference box.
-* **Runtime.** `std::chrono::steady_clock` wraps `momst::solve`, which covers weight generation,
-  one Kruskal call per weight (including building and sorting its keys) and the nondominated
-  filtering. Process start-up, reading the instance, building the edge list, writing the front
-  and computing HV are not timed.
+* **Hypervolume.** Raw HV from `pagmo::hypervolume` (minimization), against one reference point
+  per instance. That point is $1.1 \times$ the componentwise maximum over every snapshot of every
+  run of the instance: 4 methods × 5 counts × 5 runs × 5 snapshots = 500 fronts. It is common to
+  all methods, runs, counts and snapshots (`results/csv/reference_points.csv`).
+* **Normalized HV** is used for aggregation across instances: raw HV divided by the largest raw
+  HV observed on the same instance (any method, count, run or snapshot; listed in
+  `results/csv/normalization.csv`). It lies in (0, 1], and 1 is the best front found on that
+  instance. Raw HV is kept in every CSV.
+* **Runtime.** This is the last snapshot's elapsed time. It covers weight generation, one Kruskal
+  call per weight and the final nondominated filtering. Reading the instance, snapshot work,
+  writing files and HV are excluded.
 
 `num_nondominated`, the size of each front, is reported for context only. It is not a
 performance measure.
 
 ## Protocol
 
-* There are 30 timed runs per configuration (instance × method × $k$): 22 × 4 × 5 × 30 =
-  13,200 runs.
-* The seeds are the first 30 seeds of `../motsp/run.sh`. All methods receive the same seed, and
-  only `"random"` uses it, so its 30 runs see 30 different reproducible weight sets.
-* Runs execute serially, one process each, pinned with `taskset` to one core (the last). The loop
-  order is seed → instance → $k$ → method, so the four methods run back to back at each weight
-  count, under the same conditions.
-* Results are reported as the mean and sample standard deviation (ddof = 1, as in `../motsp`) per
-  configuration. Methods are compared at equal $k$. Raw HV is not comparable across instances, so
-  cross-instance summaries use mean ranks.
+* There are 5 runs per configuration (instance × method × $k$): 130 × 4 × 5 × 5 =
+  **13,000 runs** and 65,000 snapshots. The seeds are the first 5 of `../motsp/run.sh`. All methods
+  receive the same seed, and only `"random"` uses it.
+* `runner.py` executes the runs with **4 workers**. Each worker is pinned with `taskset` to its own
+  physical core (CPUs 0–3; logical CPUs $i$ and $i + 8$ are siblings on the study machine).
+* A job is one (instance, $k$, seed). Its four methods run back to back on the job's core, in an
+  order rotated by the run index, so the methods share conditions. Jobs are queued largest first.
+* Concurrent runs share the L3 cache and memory bandwidth. Absolute times are therefore higher
+  than in a serial run, while comparisons between methods remain fair.
+* Results are reported as the mean and sample standard deviation (ddof = 1, as in `../motsp`).
+
+**Resumability.** Every step skips finished work, so `./run.sh` can be interrupted and rerun:
+
+* Instance files that exist are kept.
+* A run file is written under a temporary name and renamed once complete, and a run whose file
+  exists is skipped. To redo a run, delete its file.
+* An instance's HV is recomputed only when its CSV or reference point is missing, older than one
+  of its run files, or covering other runs.
+* The aggregation and the plots are rebuilt every time, from the selected instances and seeds only.
 
 ## Reproducing
 
@@ -189,11 +245,11 @@ Dependencies. The `Makefile` hardcodes these prefixes:
   ```
 
   Check with `nm -DC /opt/pagmo/lib/libpagmo.so | grep barycentric_weights`, which must print a
-  symbol. (The build used here also enabled Eigen, NLopt and Ipopt. None of them is used by this
-  study.)
+  symbol.
 * **Boost** headers at `/opt/boost/include`: the Boost that pagmo was built against.
-* **TBB** and a C++17 compiler (`libtbb-dev`, `g++`).
-* **Python 3** with `venv`. `run.sh` installs `requirements.txt` into `.venv`.
+* **TBB**, `taskset` (util-linux) and a C++17 compiler with `__int128` (`g++`).
+* **Python 3** with `venv`. `run.sh` installs `requirements.txt` (pandas, matplotlib, seaborn,
+  ptitprince) into `.venv`.
 
 Everything, from the instances to the plots, runs from the repository root with:
 
@@ -201,95 +257,122 @@ Everything, from the instances to the plots, runs from the repository root with:
 ./run.sh
 ```
 
-To smoke-test the pipeline (`results/` and `pareto/` are rebuilt on every run):
+Environment variables:
+* `RESULTS_DIR` (default `results`).
+* `INSTANCES`: space-separated names; default all 130.
+* `NUM_RUNS`: default 5.
+* `WORKERS`: default 4.
+
+The smoke test used before the full run:
 
 ```bash
-INSTANCES="kroAB100 kroABC100" NUM_RUNS=2 ./run.sh
+RESULTS_DIR=results/smoke INSTANCES="kroAB100 kroABC100 kroABCD100 kroABCDE100 kroABCDE200" NUM_RUNS=2 ./run.sh
 ```
 
-The individual steps are `./instance_parser.sh`, `make execs`, `make tests` (it always runs and
-reads `instances/` by relative path), the run loop, `hypervolume_calculator_exec`,
-`results_aggregator.py` and `plotter.py`. A bare `make` builds and tests; it does not clean. One
-run can be reproduced on its own with:
+The steps are:
+1. `make execs`
+2. `./instance_generator.sh`
+3. `./instance_parser.sh`
+4. `make tests` (always runs; `INSTANCES_DIR` defaults to `results/instances`)
+5. `runner.py`
+6. `results_aggregator.py`
+7. `plotter.py`
+
+`study.py` holds the configuration that the Python scripts share. A bare `make` builds and tests;
+it does not clean. One run can be reproduced on its own with:
 
 ```bash
-./bin/exec/weighted_sum_solver_exec --instance instances/kroAB100.txt --method "low discrepancy" --num-weights 91 --seed 829249666 --pareto front.txt
+./bin/exec/weighted_sum_solver_exec --instance results/instances/kroABC500.txt --method "low discrepancy" --num-weights 91 --seed 829249666 --snapshots run.txt
 ```
 
-The reported results were produced on an Intel Core i7-11700KF, Linux 7.0.0, g++ 15.2.0
-(`-O3`), Boost 1.92, oneTBB 2022.3, Python 3.14.4, pandas 3.1.2, NumPy 2.5.5 and matplotlib
-3.11.2. The CPU governor was left at `powersave` (intel_pstate). The fronts and HV are exactly
-reproducible. Runtimes depend on the machine, and only their comparison across methods is
-meaningful.
+The reported results were produced on an Intel Core i7-11700KF (8 cores), Linux 7.0.0, g++
+15.2.0 (`-O3`), Boost 1.92, oneTBB 2022.3, Python 3.14.4 and pandas 3.1.2. The CPU governor was
+left at `powersave` (intel_pstate). Fronts and HV are exactly reproducible. Runtimes depend on the
+machine and the load.
 
-## Outputs
+## Layout of `results/`
 
-| File | Content |
+| Path | Content |
 |---|---|
-| `pareto/<instance>_<method>_<k>_<seed>.txt` | The front of one run, one objective vector per line |
-| `results/runtime.csv` | `instance,method,num_weights,seed,pareto,time_seconds` |
-| `results/hypervolume/<instance>.csv` | `pareto,num_nondominated,hypervolume` |
-| `results/runs.csv` | One row per run: `instance,num_objectives,num_vertices,method,num_weights,seed,num_nondominated,hypervolume,time_seconds` |
-| `results/summary.csv` | Mean and std of HV, time and front size per instance × method × $k$ |
-| `results/hv_table.csv`, `results/time_table.csv` | The four methods side by side (`<method>_mean`, `<method>_std`) per instance and $k$ |
-| `results/ranks.csv` | Mean rank (1 = best) over instances per $k$ and method, for 2 objectives, 3 objectives and all instances; ties share the average rank |
-| `results/reference_points.csv` | The HV reference point of each instance |
-| `plots/hypervolume_m{2,3}.{pdf,png}` | HV (mean ± std) against $k$, one panel per instance |
-| `plots/runtime_m{2,3}.{pdf,png}` | Runtime (mean ± std, log scale) against $k$, one panel per instance |
-| `plots/mean_ranks.{pdf,png}` | Mean HV rank and mean runtime rank against $k$ |
+| `instances/tsp/kroE*.tsp` | The generated TSPLIB variants |
+| `instances/<instance>.txt` | The 130 instances |
+| `fronts/<instance>/<method>_<k>_<seed>.txt` | One run: 5 blocks of `num_weights time_seconds num_points`, then that many points |
+| `hypervolume/<instance>.csv` | `file,snapshot,num_weights,time_seconds,num_nondominated,hypervolume`, one row per run and snapshot |
+| `hypervolume/<instance>_reference_point.txt` | The instance's reference point |
+| `csv/snapshots.csv` | Every snapshot: `instance,num_objectives,num_vertices,method,num_weights,level,seed,snapshot,snapshot_num_weights,time_seconds,num_nondominated,hypervolume,normalized_hypervolume` |
+| `csv/runs.csv` | The final snapshot of every run (same columns, without the snapshot ones) |
+| `csv/summary.csv` | Mean and std of raw HV, normalized HV, time and front size per instance × method × $k$ |
+| `csv/hv_table.csv`, `csv/time_table.csv` | The four methods side by side per instance and $k$ |
+| `csv/ranks.csv` | Mean rank (1 = best) over instances per level and method, for $m$ = 2, 3, 4, 5 and all; ties share the average rank |
+| `csv/reference_points.csv`, `csv/normalization.csv` | Reference points and normalization maxima |
+| `plots/*.{png,pdf}` | The five plots below |
+| `logs/run.log`, `logs/runner.log` | Pipeline output, and one line per run with its core and runtime |
+| `smoke/` | The smoke test, with the same layout |
+
+Git ignores `fronts/`, `hypervolume/`, `logs/` and `smoke/`, which are large and reproducible.
+
+## Plots
+
+All five plots are in motsp's style (colours, markers, dashed grid, its $10^y$ y-scale) and use
+normalized HV:
+
+1. `hv_raincloud`: the final fronts of every instance, count and run, per method. It is drawn as
+   a half violin, strip and box plot, with mean ± std on the right axis.
+2. `hv_per_num_weights`: HV against the weight-count level. Each tick lists the counts for
+   $m \le 3$, $m = 4$ and $m = 5$.
+3. `hv_per_num_vertices`: HV against $n$ (log axis).
+4. `hv_per_num_objectives`: HV against $m$.
+5. `hv_per_runtime`: one point per snapshot index, at the mean elapsed time (log axis) and the
+   mean normalized HV over every run.
+
+Plots 2–5 draw one curve per method, with a mean ± std band. The bands are clipped to [0, 1],
+the range normalized HV can take. ../motsp draws interquartile bands instead.
 
 ## Validation
 
-These checks ran before the full experiment. `make tests` repeats the first three on every
-`run.sh`.
-
-* `instance_test` loads all 22 instances and checks $m$, $n$, $|E| = n(n-1)/2$, and that the costs
-  are non-negative integers. It spot-checks the EUC_2D distance of kroA100 vertices 1–2 (1693)
-  and the rounding of a half up.
+* `instance_test` loads all 130 instances and checks $m$, $n$, $|E|$, that `is_valid` holds
+  (integer costs bounded by `max_cost`), and two EUC_2D spot checks.
 * `weighted_sum_solver_test`:
-  * The CLRS Figure 23.1 graph gives an MST of weight 37.
-  * Brute force: 10 random 6-vertex instances for each of $m = 2$ and $m = 3$, with coordinates
-    in 0..9 so that ties are frequent. All $6^4 = 1296$ spanning trees are enumerated through
-    Prüfer sequences. For every method, every $k$ and every weight, the Kruskal tree must reach
-    $\min_T \lambda \cdot f(T)$ and must not be dominated by any tree. `solve` must return
-    exactly the distinct trees found.
-  * Nondominated filtering is checked on hand-made sets.
-  * Every method yields exactly $k$ non-negative weights summing to 1, for every $k$ of the
-    study and $m \in \{2, 3\}$.
-  * Runs are deterministic for a fixed seed, and only `"random"` depends on the seed.
-* `hypervolume_test` checks 2D and 3D hand-computed volumes and the $1.1 \times$ max reference
+  * The CLRS Figure 23.1 MST weighs 37.
+  * A large-cost triangle checks that the exact key scales down instead of overflowing.
+  * Brute force for $m$ = 2–5, on 10 random 6-vertex instances each, with ties frequent. All 1,296
+    spanning trees come from Prüfer sequences.
+    * For every method, the study's counts and every weight, the Kruskal tree must reach
+      $\min_T \lambda \cdot f(T)$ and must not be dominated by any tree.
+    * Every snapshot must follow the schedule, with non-decreasing times, and must equal the
+      distinct trees found so far.
+  * Nondominated filtering is checked on hand-made sets, and the weights for all $m$ and counts.
+  * Runs are deterministic, and only `"random"` depends on the seed.
+  * The snapshot schedule is checked for exact values, for every $k$ from 5 to 400, and for its
+    edge cases.
+* `hypervolume_test` checks hand-computed volumes in 2D–5D and the $1.1 \times$ max reference
   point.
-* A mutation check removed the $\sum_i c_i(e)$ tie key. The brute-force test then fails
-  (`!dominates(tree, f)`), so it does detect weakly dominated trees.
-* All tests also pass under AddressSanitizer and UndefinedBehaviorSanitizer.
+* The smoke test runs the whole pipeline on 5 instances ($m$ = 2–5). The resume checks: a rerun
+  executes 0 runs. Deleting 2 run files and leaving a stale `.tmp` reruns exactly those 2, with
+  identical HV. A deleted reference point is recomputed.
+* A Codex review of the whole change found three issues, all fixed and checked:
+  * The aggregation ignored the instance and seed selection.
+  * A cost bound in the exact key rejected valid large-coordinate instances.
+  * The HV skip check did not cover the reference-point file.
 
-## Limitations of the weighted-sum approach
+## Limitations
 
-* **Only supported trees are reachable.** A weighted sum can only find Pareto-optimal trees whose
-  objective vectors lie on the boundary of the convex hull of the attainable set. Nonsupported
-  Pareto-optimal trees, which are in general numerous for the MOMST (Hamacher & Ruhe 1994;
-  Ehrgott 2005), are missed for every choice of weights. The fronts are therefore inner
-  approximations, and their HV is a lower bound on the HV of the true Pareto front. This study
-  ranks weight generators. It does not measure the distance to the optimum, because the exact
-  fronts are not computed.
-* **Many weights map to one tree.** Each supported tree is optimal for a whole cone of weights.
-  Fronts therefore have fewer distinct points than weights (`num_nondominated`), and HV gains
-  diminish as $k$ grows.
-* **Even weights do not give even points.** Where points land on the front depends on the slopes
-  of the hull's facets, not on the spacing of the weights. A uniform grid of weights does not
-  produce a uniform front.
-* **Ties and zero weights.** For canonical weights such as $(1, 0)$, ties in the scalarized cost
-  can return weakly dominated trees unless they are broken carefully. The lexicographic key
-  prevents this, and the mutation check shows it is needed.
-* **Deterministic generators have no HV variance.** For `"grid"`, `"barycentric"` and
-  `"low discrepancy"`, the 30 runs repeat the same front and only sample timing noise. Only
-  `"random"` has a spread in HV.
-* **HV depends on its reference point and scale.** Raw HV depends on the $1.1 \times$ max
-  reference point and on the magnitude of the objectives, so it is comparable only within one
-  instance.
-* **Runtime is dominated by Kruskal.** Every method pays the same $O(|E| \log |E|)$ per weight,
-  so the differences in weight-generation cost are small relative to the total, and the timings
-  are specific to this machine.
+* **Only supported trees are reachable.** A weighted sum only finds Pareto-optimal trees on the
+  boundary of the convex hull of the attainable set. Nonsupported trees, which are in general
+  numerous for the MOMST (Hamacher & Ruhe 1994; Ehrgott 2005), are missed for every choice of
+  weights. The fronts are inner approximations, and normalized HV compares methods with the best
+  front found, not with the true Pareto front.
+* **Many weights map to one tree**, and even weights do not give evenly spread points.
+* **Aggregates mix different instance sets.** The aggregated curves pool unequal groups: 50
+  instances each for $m$ = 2 and 3, 25 for $m = 4$, 5 for $m = 5$. In the runtime plot, the mean
+  times are dominated by the 2000-vertex instances. The per-instance tables (`csv/summary.csv`,
+  `csv/hv_table.csv`) hold the unpooled numbers.
+* **Five runs.** The standard deviations are coarse estimates. The three deterministic methods
+  repeat the same front in every run, so their HV has no variance, and their runs only sample
+  timing noise.
+* **Parallel timing.** Four concurrent runs share cache and memory bandwidth, so absolute
+  runtimes are inflated and somewhat noisier than in a serial run.
+* **HV depends on its reference point and scale.** Raw HV is comparable only within one instance.
 
 ## References
 
@@ -303,5 +386,3 @@ These checks ran before the full experiment. `make tests` repeats the first thre
   Oper. Res.* 52:209–230.
 * Reinelt, G. (1991). TSPLIB — A traveling salesman problem library. *ORSA J. Comput.*
   3(4):376–384.
-* Zitzler, E., Thiele, L. (1999). Multiobjective evolutionary algorithms: a comparative case
-  study and the strength Pareto approach. *IEEE Trans. Evol. Comput.* 3(4):257–271.
