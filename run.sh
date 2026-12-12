@@ -1,7 +1,9 @@
 #!/bin/bash
 # Reproduces the whole study, resumably: instances, build, tests, solver runs,
-# hypervolume, CSV tables and plots, every generated file under $RESULTS_DIR.
-# Rerunning it skips every finished instance, run and hypervolume file.
+# hypervolume, then the analysis (HVR and NIGD+, CSV tables, statistical
+# tests and plots), every generated file under $RESULTS_DIR. Rerunning it
+# skips every finished instance, run and hypervolume file; the analysis is
+# always redone from the run files.
 # Environment: RESULTS_DIR (results), INSTANCES (all 130, space-separated),
 # NUM_RUNS (5) and WORKERS (4).
 set -euo pipefail
@@ -26,6 +28,8 @@ make execs
 make tests INSTANCES_DIR="${RESULTS_DIR}/instances"
 
 python3 runner.py
+python3 indicators.py
 python3 results_aggregator.py
+python3 metrics_stats.py
 python3 plotter.py
 echo "=== run.sh finished $(date -Is)"

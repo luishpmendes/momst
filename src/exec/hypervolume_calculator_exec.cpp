@@ -1,38 +1,8 @@
 #include "utils/argument_parser.hpp"
 #include "utils/hypervolume.hpp"
-#include <cstdio>
-#include <fstream>
-#include <iomanip>
+#include "utils/snapshots.hpp"
 #include <iostream>
-#include <limits>
 #include <map>
-#include <sstream>
-#include <stdexcept>
-
-namespace {
-
-struct Snapshot {
-    unsigned num_weights;
-    double time_seconds;
-    std::vector<std::vector<double>> front;
-};
-
-// Writes to <filename>.tmp, then renames, so the file appears only once
-// complete.
-template <typename Write> void write_atomically(const std::string &filename,
-                                                Write write) {
-    const std::string tmp = filename + ".tmp";
-    std::ofstream ofs(tmp);
-    ofs << std::setprecision(17);
-    write(ofs);
-    ofs.close();
-
-    if (!ofs || std::rename(tmp.c_str(), filename.c_str()) != 0) {
-        throw std::runtime_error("Error writing file " + filename + ".");
-    }
-}
-
-} // namespace
 
 // Reads every run file of one instance (--snapshots-0, --snapshots-1, ...),
 // as written by weighted_sum_solver_exec, sets the common reference point to
@@ -43,7 +13,7 @@ template <typename Write> void write_atomically(const std::string &filename,
 int main(int argc, char *argv[]) {
     Argument_Parser arg_parser(argc, argv);
     std::vector<std::string> filenames;
-    std::vector<std::vector<Snapshot>> runs;
+    std::vector<std::vector<momst::Snapshot>> runs;
     std::vector<std::vector<std::vector<double>>> fronts;
     std::size_t dimension = 0;
 
@@ -65,49 +35,10 @@ int main(int argc, char *argv[]) {
     }
 
     for (const auto &filename : filenames) {
-        std::ifstream ifs(filename);
+        runs.push_back(momst::read_snapshots(filename, dimension));
 
-        if (!ifs.is_open()) {
-            throw std::runtime_error("File " + filename + " not found.");
-        }
-
-        runs.emplace_back();
-        Snapshot snapshot;
-        std::size_t num_points;
-
-        while (ifs >> snapshot.num_weights >> snapshot.time_seconds >>
-               num_points) {
-            ifs.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-            snapshot.front.assign(num_points, {});
-
-            for (auto &point : snapshot.front) {
-                std::string line;
-                std::getline(ifs, line);
-                std::istringstream iss(line);
-
-                for (double x; iss >> x;) {
-                    point.push_back(x);
-                }
-
-                if (dimension == 0) {
-                    dimension = point.size();
-                }
-
-                if (point.empty() || point.size() != dimension) {
-                    throw std::runtime_error("Bad point in " + filename + ".");
-                }
-            }
-
-            if (snapshot.front.empty()) {
-                throw std::runtime_error("Empty snapshot in " + filename + ".");
-            }
-
+        for (const auto &snapshot : runs.back()) {
             fronts.push_back(snapshot.front);
-            runs.back().push_back(snapshot);
-        }
-
-        if (!ifs.eof() || runs.back().empty()) {
-            throw std::runtime_error("Malformed file " + filename + ".");
         }
     }
 
@@ -115,7 +46,7 @@ int main(int argc, char *argv[]) {
 
     // The reference point is published first, so an existing CSV implies the
     // reference point of the same computation.
-    write_atomically(arg_parser.option_value("--reference-point"),
+    momst::write_atomically(arg_parser.option_value("--reference-point"),
                      [&](std::ostream &os) {
         for (std::size_t i = 0; i < reference.size(); i++) {
             os << reference[i] << (i + 1 < reference.size() ? ' ' : '\n');
@@ -125,7 +56,7 @@ int main(int argc, char *argv[]) {
     // The deterministic methods repeat their fronts in every run.
     std::map<std::vector<std::vector<double>>, double> cache;
 
-    write_atomically(arg_parser.option_value("--hypervolume"),
+    momst::write_atomically(arg_parser.option_value("--hypervolume"),
                      [&](std::ostream &os) {
         os << "file,snapshot,num_weights,time_seconds,num_nondominated,"
               "hypervolume\n";

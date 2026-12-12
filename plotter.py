@@ -1,9 +1,20 @@
-"""Plots normalized hypervolume (raw HV over the largest HV observed on the same
-instance, see results_aggregator.py) in ../motsp's style: a raincloud of the
-final fronts, and HV against the number of weights, vertices and objectives
-and against elapsed runtime (snapshots), one curve per method with a
-mean +- standard deviation band (clipped to [0, 1]). Output: $RESULTS_DIR/plots/*.{png,pdf}."""
+"""Plots the hypervolume ratio (HVR) and the normalized modified inverted
+generational distance (NIGD+), see results_aggregator.py, from
+configuration values: one per instance and weight count (random: the median
+of its runs). Output: $RESULTS_DIR/plots/*.{png,pdf}.
+
+* <indicator>_raincloud: the final fronts per method in ../motsp's
+  ptitprince style, with mean +- std on the right axis.
+* <indicator>_mean_<axis>: mean with vertical +-1 std error bars, in the
+  style of commit 4a46f00's plotter.py.
+* <indicator>_median_<axis>: median with a shaded interquartile range, in
+  ../motsp's style (plotter_hvr.py, plotter_hvr_snapshots.py).
+
+The axes are the number of weights (the actual counts, every number of
+objectives pooled), vertices and objectives, and the elapsed time (the mean
+time at each snapshot index)."""
 import os
+import statistics
 from functools import partial
 
 import matplotlib
@@ -16,126 +27,170 @@ import ptitprince as pt
 import seaborn as sns
 from matplotlib.ticker import FormatStrFormatter, NullLocator
 
-from study import methods, num_weights, results
+from study import results
 
 plots = os.path.join(results, "plots")
 os.makedirs(plots, exist_ok=True)
 
-labels = ["Barycentric", "Grid", "Low Discrepancy", "Random"]
-# ../motsp/plotter_definitions.py: its first colours and markers.
-colors = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728"]
-markers = [(i + 3, 2, 0) for i in range(len(methods))]
-ylabel = "Normalized Hypervolume"
+order = ["low discrepancy", "random", "grid", "barycentric"]
+labels = {"low discrepancy": "Low Discrepancy", "random": "Random", "grid": "Grid", "barycentric": "Barycentric"}
+colors = {"low discrepancy": "#e66101", "random": "#fdb863", "grid": "#b2abd2", "barycentric": "#5e3c99"}
+indicators = {"hvr": "Hypervolume Ratio", "nigd_plus": "Normalized Modified Inverted Generational Distance"}
+# Axis labels: the full NIGD+ name is too long for a line plot's y axis.
+short = {"hvr": "HVR", "nigd_plus": "NIGD$^+$"}
+axes = {"num_weights": ("Number of Weights", True), "num_vertices": ("Number of Vertices", True),
+        "num_objectives": ("Number of Objectives", False), "runtime": ("Elapsed Time (s)", True)}
 
-runs = pd.read_csv(os.path.join(results, "csv", "runs.csv"))
-snapshots = pd.read_csv(os.path.join(results, "csv", "snapshots.csv"))
+configurations = pd.read_csv(os.path.join(results, "csv", "configurations.csv"))
+configuration_snapshots = pd.read_csv(os.path.join(results, "csv", "configuration_snapshots.csv"))
+
+# Commit 4a46f00's plotter.py: its rcParams, errorbar arguments and markers.
+mean_style = {
+    "font.family": "sans-serif", "font.size": 8, "axes.titlesize": 9, "axes.titlecolor": "#191919",
+    "axes.labelcolor": "#666666", "axes.edgecolor": "#c2c2c2", "axes.linewidth": 0.6,
+    "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True, "axes.axisbelow": True,
+    "grid.color": "#e7e7e7", "grid.linewidth": 0.6, "xtick.color": "#666666", "ytick.color": "#666666",
+    "legend.frameon": False, "savefig.dpi": 300, "pdf.fonttype": 42,
+}
+mean_markers = {"barycentric": "o", "grid": "s", "low discrepancy": "^", "random": "D"}
+
+
+def save(fig, name):
+    for extension in ("png", "pdf"):
+        fig.savefig(os.path.join(plots, f"{name}.{extension}"), bbox_inches="tight")
+    plt.close(fig)
 
 
 def add_right_axis_stats(ax, data_lists, decimals):
     """Mean +- sample standard deviation of each row on the right axis, as in
     ../motsp/plotter_definitions.py."""
-    labels = []
+    texts = []
     for data in data_lists:
         arr = np.array(data, dtype=float)
         mean = np.nanmean(arr) if arr.size else float("nan")
         std = np.nanstd(arr, ddof=1) if arr.size > 1 else 0.0
-        labels.append(f"{mean:.{decimals}f} ± {std:.{decimals}f}")
+        texts.append(f"{mean:.{decimals}f} ± {std:.{decimals}f}")
     ax_right = ax.twinx()
     ax_right.set_ylim(ax.get_ylim())
     ax_right.set_yticks(list(range(len(data_lists))))
-    ax_right.set_yticklabels(labels, fontsize="large")
+    ax_right.set_yticklabels(texts, fontsize="large")
     ax_right.tick_params(axis="y", which="both", length=0)
     ax_right.grid(False)
 
 
-def save(name):
-    for extension in ("png", "pdf"):
-        plt.savefig(os.path.join(plots, f"{name}.{extension}"), bbox_inches="tight", format=extension)
-    plt.close()
+def series(indicator, axis):
+    """Per method, the x values and the configuration values at each x."""
+    out = {}
+    for method in order:
+        if axis == "runtime":
+            data = configuration_snapshots[configuration_snapshots["method"] == method].groupby("snapshot")
+            x = data["time_seconds"].mean().to_numpy()
+        else:
+            data = configurations[configurations["method"] == method].groupby(axis)
+            x = np.array(list(data.groups), dtype=float)
+        out[method] = (x, [group[indicator].to_numpy() for _, group in data])
+    return out
 
 
-def style(xlabel):
+def weight_ticks(ax, min_gap):
+    """Every weight count as a tick; a count closer than min_gap decades to the
+    next labelled one, going down, keeps an unlabelled tick."""
+    ks = sorted(configurations["num_weights"].unique())
+    shown = []
+    for k in reversed(ks):
+        if not shown or np.log10(shown[-1] / k) >= min_gap:
+            shown.append(k)
+    ax.set_xticks(ks, [str(k) if k in shown else "" for k in ks], rotation=90)
+    ax.xaxis.set_minor_locator(NullLocator())
+
+
+def raincloud(indicator):
+    data = [configurations.loc[configurations["method"] == method, indicator].to_numpy() for method in order]
+    palette = [colors[method] for method in order]
+    plt.figure(figsize=(11, 6))
+    plt.xlabel(indicators[indicator], fontsize="large")
+    plt.tick_params(axis="x", which="both", labelsize="large")
+    plt.grid(alpha=0.5, color="gray", linestyle="dashed", linewidth=0.5, which="both")
+    # ptitprince ignores the palette of list data and colours the violins from the colour cycle.
+    with sns.color_palette(palette):
+        pt.half_violinplot(data=data, palette=palette, orient="h", width=0.6, cut=0.0, inner=None)
+    sns.stripplot(data=data, palette=palette, orient="h", size=2, zorder=0)
+    sns.boxplot(data=data, orient="h", width=0.20, color="black", zorder=10, showcaps=True,
+                boxprops={"facecolor": "none", "zorder": 10}, showfliers=True,
+                whiskerprops={"linewidth": 2, "zorder": 10}, flierprops={"markersize": 2})
+    plt.yticks(ticks=list(range(len(order))), labels=[labels[method] for method in order], fontsize="large")
+    add_right_axis_stats(plt.gca(), data, 4)
+    plt.tight_layout()
+    save(plt.gcf(), f"{indicator}_raincloud")
+
+
+def mean_plot(indicator, axis):
+    xlabel, log_x = axes[axis]
+    with plt.rc_context(mean_style):
+        fig, ax = plt.subplots(figsize=(4.2, 3.2), layout="constrained")
+        for i, (method, (x, values)) in enumerate(series(indicator, axis).items()):
+            # A small dodge keeps the four methods' bars apart.
+            shift = 1.5 - i
+            xs = x * 10 ** (0.006 * shift) if log_x else x + 0.05 * shift
+            ax.errorbar(xs, [v.mean() for v in values], yerr=[v.std(ddof=1) for v in values],
+                        color=colors[method], marker=mean_markers[method], markersize=3.5, linewidth=1.0,
+                        elinewidth=0.8, capsize=2, label=labels[method])
+        if log_x:
+            ax.set_xscale("log")
+        if axis == "num_weights":
+            weight_ticks(ax, 0.05)
+        elif axis != "runtime":
+            ax.set_xticks(x, [str(int(v)) for v in x])
+            ax.xaxis.set_minor_locator(NullLocator())
+        ax.set_xlabel(xlabel)
+        ax.set_ylabel(f"{short[indicator]} (mean ± std)")
+        handles, texts = ax.get_legend_handles_labels()
+        fig.legend(handles, texts, loc="outside upper center", ncols=len(order))
+        save(fig, f"{indicator}_mean_{axis}")
+
+
+def median_plot(indicator, axis):
+    xlabel, log_x = axes[axis]
+    plt.figure()
     plt.xlabel(xlabel, fontsize="large")
-    plt.ylabel(ylabel, fontsize="large")
+    plt.ylabel(indicators[indicator] if indicator == "hvr" else short[indicator], fontsize="large")
     plt.tick_params(axis="both", which="both", labelsize="large")
     plt.grid(alpha=0.5, color="gray", linestyle="dashed", linewidth=0.5, which="both")
-
-
-def finish(name):
-    plt.yscale("function", functions=(partial(np.power, 10.0), np.log10))
-    plt.legend(fontsize="large", loc="best")
-    plt.gca().yaxis.set_major_formatter(FormatStrFormatter("%.2f"))
-    plt.gca().yaxis.set_minor_formatter(FormatStrFormatter("%.2f"))
-    plt.tight_layout()
-    save(name)
-
-
-def band(stat):
-    """mean +- std, clipped to [0, 1]: normalized HV cannot leave that range."""
-    return np.clip(stat["mean"] - stat["std"], 0, 1), np.clip(stat["mean"] + stat["std"], 0, 1)
-
-
-def curves(data, x, xs, xlabel, name, log_x=False, ticklabels=None):
-    """Mean +- std of the normalized HV of data against column x, per method;
-    bands first, then lines, as in ../motsp/plotter_hvr.py."""
-    plt.figure()
-    style(xlabel)
-    stats = [data[data["method"] == method].groupby(x)["normalized_hypervolume"].agg(["mean", "std"]).reindex(xs)
-             for method in methods]
-    for i, stat in enumerate(stats):
-        plt.fill_between(xs, *band(stat), color=colors[i], alpha=0.25)
-    for i, stat in enumerate(stats):
-        plt.plot(xs, stat["mean"], label=labels[i], marker=markers[i], color=colors[i], alpha=0.80)
+    data = series(indicator, axis)
+    # statistics.quantiles: ../motsp's quartiles ("exclusive" method).
+    # A one-value group is its own quartiles (Python < 3.13 rejects it).
+    quartiles = {method: np.array([statistics.quantiles(v) if len(v) > 1 else [v[0]] * 3 for v in values])
+                 for method, (_, values) in data.items()}
+    for method, (x, _) in data.items():
+        plt.fill_between(x, quartiles[method][:, 0], quartiles[method][:, 2], color=colors[method], alpha=0.25)
+    for i, (method, (x, _)) in enumerate(data.items()):
+        plt.plot(x, quartiles[method][:, 1], label=labels[method], marker=(i + 3, 2, 0), color=colors[method],
+                 alpha=0.75)
+    ax = plt.gca()
     if log_x:
         plt.xscale("log")
-    plt.xticks(xs, ticklabels or [str(v) for v in xs], fontsize="large")
-    plt.gca().xaxis.set_minor_locator(NullLocator())
-    finish(name)
+    if axis == "num_weights":
+        weight_ticks(ax, 0.05)
+    elif axis == "runtime":
+        ax.xaxis.set_major_formatter(FormatStrFormatter("%.1f"))
+    else:
+        plt.xticks(x, [str(int(v)) for v in x])
+        ax.xaxis.set_minor_locator(NullLocator())
+    if indicator == "hvr":
+        plt.yscale("function", functions=(partial(np.power, 10.0), np.log10))
+        ax.yaxis.set_major_formatter(FormatStrFormatter("%.2f"))
+        ax.yaxis.set_minor_formatter(FormatStrFormatter("%.2f"))
+    else:
+        plt.yscale("log")
+    plt.legend(fontsize="large", loc="best")
+    plt.tight_layout()
+    save(plt.gcf(), f"{indicator}_median_{axis}")
 
 
-# 1. Raincloud of the final fronts: every instance, weight count and run.
-data = [runs.loc[runs["method"] == method, "normalized_hypervolume"].to_numpy() for method in methods]
-plt.figure(figsize=(11, 6))
-plt.xlabel(ylabel, fontsize="large")
-plt.tick_params(axis="x", which="both", labelsize="large")
-plt.grid(alpha=0.5, color="gray", linestyle="dashed", linewidth=0.5, which="both")
-# ptitprince ignores the palette of list data and colours the violins from the colour cycle.
-with sns.color_palette(colors):
-    pt.half_violinplot(data=data, palette=colors, orient="h", width=0.6, cut=0.0, inner=None)
-sns.stripplot(data=data, palette=colors, orient="h", size=2, zorder=0)
-sns.boxplot(data=data, orient="h", width=0.20, color="black", zorder=10, showcaps=True,
-            boxprops={"facecolor": "none", "zorder": 10}, showfliers=True,
-            whiskerprops={"linewidth": 2, "zorder": 10}, flierprops={"markersize": 2})
-plt.yticks(ticks=list(range(len(methods))), labels=labels, fontsize="large")
-add_right_axis_stats(plt.gca(), data, 4)
-plt.tight_layout()
-save("hv_raincloud")
-
-# 2. Against the number of weights: the five counts of each number of objectives.
-curves(runs, "level", [1, 2, 3, 4, 5], "Number of Weights (m ≤ 3 / m = 4 / m = 5)", "hv_per_num_weights",
-       ticklabels=[f"{num_weights[3][j]}\n{num_weights[4][j]}\n{num_weights[5][j]}" for j in range(5)])
-
-# 3. Against the number of vertices.
-curves(runs, "num_vertices", sorted(runs["num_vertices"].unique()), "Number of Vertices", "hv_per_num_vertices",
-       log_x=True)
-
-# 4. Against the number of objectives.
-curves(runs, "num_objectives", sorted(runs["num_objectives"].unique()), "Number of Objectives",
-       "hv_per_num_objectives")
-
-# 5. Against elapsed runtime: at each snapshot index, the mean elapsed time and
-# the mean +- std normalized HV over every run, as in
-# ../motsp/plotter_hvr_snapshots.py.
-plt.figure()
-style("Elapsed Time (s)")
-stats = [snapshots[snapshots["method"] == method].groupby("snapshot")
-         .agg(time=("time_seconds", "mean"), mean=("normalized_hypervolume", "mean"),
-              std=("normalized_hypervolume", "std")) for method in methods]
-for i, stat in enumerate(stats):
-    plt.fill_between(stat["time"], *band(stat), color=colors[i], alpha=0.25)
-for i, stat in enumerate(stats):
-    plt.plot(stat["time"], stat["mean"], label=labels[i], marker=markers[i], color=colors[i], alpha=0.80)
-plt.xscale("log")
-finish("hv_per_runtime")
+for indicator in indicators:
+    raincloud(indicator)
+    for axis in axes:
+        mean_plot(indicator, axis)
+        median_plot(indicator, axis)
 
 print(f"Plots written to {plots}")

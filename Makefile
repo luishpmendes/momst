@@ -10,8 +10,9 @@ BIN=$(CURDIR)/bin
 INSTANCES_DIR ?= results/instances
 
 .PHONY : all tests execs clean instance_test weighted_sum_solver_test \
-         hypervolume_test instance_parser_exec weighted_sum_solver_exec \
-         hypervolume_calculator_exec instance_generator_exec
+         hypervolume_test indicators_test instance_parser_exec \
+         weighted_sum_solver_exec hypervolume_calculator_exec \
+         indicator_calculator_exec instance_generator_exec
 
 # The first rule is the default, so a bare `make` builds instead of cleaning.
 all : execs tests
@@ -65,6 +66,19 @@ hypervolume_test : $(BIN)/test/hypervolume_test
 	$(BIN)/test/hypervolume_test
 	@echo
 
+$(BIN)/test/indicators_test : $(BIN)/instance/instance.o \
+                              $(BIN)/utils/hypervolume.o \
+                              $(BIN)/utils/indicators.o \
+                              $(BIN)/test/indicators_test.o
+	@echo "--> Linking objects..."
+	$(CPP) -o $@ $^ $(CARGS) $(INC)
+	@echo
+
+indicators_test : $(BIN)/test/indicators_test
+	@echo "--> Running test..."
+	$(BIN)/test/indicators_test
+	@echo
+
 $(BIN)/exec/instance_parser_exec : $(BIN)/utils/argument_parser.o \
                                    $(BIN)/instance/instance.o \
                                    $(BIN)/exec/instance_parser_exec.o
@@ -86,12 +100,25 @@ weighted_sum_solver_exec : $(BIN)/exec/weighted_sum_solver_exec
 
 $(BIN)/exec/hypervolume_calculator_exec : $(BIN)/utils/argument_parser.o \
                                           $(BIN)/utils/hypervolume.o \
+                                          $(BIN)/utils/snapshots.o \
                                           $(BIN)/exec/hypervolume_calculator_exec.o
 	@echo "--> Linking objects..."
 	$(CPP) -o $@ $^ $(CARGS) $(INC)
 	@echo
 
 hypervolume_calculator_exec : $(BIN)/exec/hypervolume_calculator_exec
+
+$(BIN)/exec/indicator_calculator_exec : $(BIN)/utils/argument_parser.o \
+                                        $(BIN)/instance/instance.o \
+                                        $(BIN)/utils/hypervolume.o \
+                                        $(BIN)/utils/indicators.o \
+                                        $(BIN)/utils/snapshots.o \
+                                        $(BIN)/exec/indicator_calculator_exec.o
+	@echo "--> Linking objects..."
+	$(CPP) -o $@ $^ $(CARGS) $(INC)
+	@echo
+
+indicator_calculator_exec : $(BIN)/exec/indicator_calculator_exec
 
 $(BIN)/exec/instance_generator_exec : $(BIN)/utils/argument_parser.o \
                                       $(BIN)/exec/instance_generator_exec.o
@@ -103,9 +130,11 @@ instance_generator_exec : $(BIN)/exec/instance_generator_exec
 
 tests : instance_test \
         weighted_sum_solver_test \
-        hypervolume_test
+        hypervolume_test \
+        indicators_test
 
 execs : instance_parser_exec \
         weighted_sum_solver_exec \
         hypervolume_calculator_exec \
+        indicator_calculator_exec \
         instance_generator_exec

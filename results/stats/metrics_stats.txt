@@ -1,0 +1,98 @@
+Pairwise significance tests (two-sided Wilcoxon signed-rank, Holm-adjusted, alpha = 0.05),
+on configuration values: one per instance and weight count; random is the median of its runs.
+
+
+HVR (higher is better), mean +- std over configurations:
+  all: Low Discrepancy 0.9830 +- 0.0289, Random 0.9809 +- 0.0304, Grid 0.9838 +- 0.0362, Barycentric 0.9562 +- 0.0597
+  m2: Low Discrepancy 0.9995 +- 0.0008, Random 0.9991 +- 0.0011, Grid 0.9996 +- 0.0007, Barycentric 0.9995 +- 0.0007
+  m3: Low Discrepancy 0.9884 +- 0.0099, Random 0.9852 +- 0.0125, Grid 0.9908 +- 0.0094, Barycentric 0.9683 +- 0.0152
+  m4: Low Discrepancy 0.9541 +- 0.0298, Random 0.9508 +- 0.0304, Grid 0.9579 +- 0.0359, Barycentric 0.8827 +- 0.0345
+  m5: Low Discrepancy 0.9084 +- 0.0603, Random 0.9052 +- 0.0655, Grid 0.8864 +- 0.1063, Barycentric 0.7701 +- 0.0507
+
+HVR, all (130 instances; signed-rank on per-instance means; per-cell +/=/-):
+  Low Discrepancy vs Random: win (per-cell 14/6/0, p = 4.46e-23, p_holm = 2.68e-22, r = 1.000, large)
+  Low Discrepancy vs Grid: loss (per-cell 1/5/14, p = 4.24e-17, p_holm = 1.66e-16, r = -0.850, large)
+  Low Discrepancy vs Barycentric: win (per-cell 10/5/5, p = 4.2e-12, p_holm = 8.39e-12, r = 0.701, large)
+  Random vs Grid: loss (per-cell 1/5/14, p = 4.16e-17, p_holm = 1.66e-16, r = -0.850, large)
+  Random vs Barycentric: win (per-cell 10/5/5, p = 4.2e-12, p_holm = 8.39e-12, r = 0.701, large)
+  Grid vs Barycentric: win (per-cell 14/6/0, p = 8.53e-23, p_holm = 4.26e-22, r = 0.993, large)
+
+HVR, m2 (50 instances; signed-rank on per-instance means; per-cell +/=/-):
+  Low Discrepancy vs Random: win (per-cell 5/0/0, p = 1.78e-15, p_holm = 1.07e-14, r = 1.000, large)
+  Low Discrepancy vs Grid: loss (per-cell 0/0/5, p = 1.78e-15, p_holm = 1.07e-14, r = -1.000, large)
+  Low Discrepancy vs Barycentric: loss (per-cell 0/0/5, p = 1.78e-15, p_holm = 1.07e-14, r = -1.000, large)
+  Random vs Grid: loss (per-cell 0/0/5, p = 1.78e-15, p_holm = 1.07e-14, r = -1.000, large)
+  Random vs Barycentric: loss (per-cell 0/0/5, p = 1.78e-15, p_holm = 1.07e-14, r = -1.000, large)
+  Grid vs Barycentric: win (per-cell 4/1/0, p = 2.63e-12, p_holm = 2.63e-12, r = 0.956, large)
+
+HVR, m3 (50 instances; signed-rank on per-instance means; per-cell +/=/-):
+  Low Discrepancy vs Random: win (per-cell 5/0/0, p = 1.78e-15, p_holm = 1.07e-14, r = 1.000, large)
+  Low Discrepancy vs Grid: loss (per-cell 0/0/5, p = 1.78e-15, p_holm = 1.07e-14, r = -1.000, large)
+  Low Discrepancy vs Barycentric: win (per-cell 5/0/0, p = 1.78e-15, p_holm = 1.07e-14, r = 1.000, large)
+  Random vs Grid: loss (per-cell 0/0/5, p = 1.78e-15, p_holm = 1.07e-14, r = -1.000, large)
+  Random vs Barycentric: win (per-cell 5/0/0, p = 1.78e-15, p_holm = 1.07e-14, r = 1.000, large)
+  Grid vs Barycentric: win (per-cell 5/0/0, p = 1.78e-15, p_holm = 1.07e-14, r = 1.000, large)
+
+HVR, m4 (25 instances; signed-rank on per-instance means; per-cell +/=/-):
+  Low Discrepancy vs Random: win (per-cell 4/1/0, p = 5.96e-08, p_holm = 3.58e-07, r = 1.000, large)
+  Low Discrepancy vs Grid: loss (per-cell 1/0/4, p = 5.96e-08, p_holm = 3.58e-07, r = -1.000, large)
+  Low Discrepancy vs Barycentric: win (per-cell 5/0/0, p = 5.96e-08, p_holm = 3.58e-07, r = 1.000, large)
+  Random vs Grid: loss (per-cell 1/0/4, p = 5.96e-08, p_holm = 3.58e-07, r = -1.000, large)
+  Random vs Barycentric: win (per-cell 5/0/0, p = 5.96e-08, p_holm = 3.58e-07, r = 1.000, large)
+  Grid vs Barycentric: win (per-cell 5/0/0, p = 5.96e-08, p_holm = 3.58e-07, r = 1.000, large)
+
+HVR, m5 (5 instances; signed-rank on per-instance means; per-cell +/=/-):
+  Low Discrepancy vs Random: no sig. diff. (per-cell 0/5/0, p = 0.0625, p_holm = 0.375, r = 1.000, large)
+  Low Discrepancy vs Grid: no sig. diff. (per-cell 0/5/0, p = 0.0625, p_holm = 0.375, r = 1.000, large)
+  Low Discrepancy vs Barycentric: no sig. diff. (per-cell 0/5/0, p = 0.0625, p_holm = 0.375, r = 1.000, large)
+  Random vs Grid: no sig. diff. (per-cell 0/5/0, p = 0.0625, p_holm = 0.375, r = 1.000, large)
+  Random vs Barycentric: no sig. diff. (per-cell 0/5/0, p = 0.0625, p_holm = 0.375, r = 1.000, large)
+  Grid vs Barycentric: no sig. diff. (per-cell 0/5/0, p = 0.0625, p_holm = 0.375, r = 1.000, large)
+
+
+NIGD+ (lower is better), mean +- std over configurations:
+  all: Low Discrepancy 0.0065 +- 0.0079, Random 0.0074 +- 0.0085, Grid 0.0107 +- 0.0176, Barycentric 0.0098 +- 0.0108
+  m2: Low Discrepancy 0.0007 +- 0.0007, Random 0.0011 +- 0.0010, Grid 0.0007 +- 0.0006, Barycentric 0.0007 +- 0.0006
+  m3: Low Discrepancy 0.0060 +- 0.0036, Random 0.0074 +- 0.0050, Grid 0.0078 +- 0.0059, Barycentric 0.0101 +- 0.0056
+  m4: Low Discrepancy 0.0154 +- 0.0072, Random 0.0164 +- 0.0079, Grid 0.0264 +- 0.0163, Barycentric 0.0225 +- 0.0090
+  m5: Low Discrepancy 0.0254 +- 0.0117, Random 0.0265 +- 0.0129, Grid 0.0607 +- 0.0398, Barycentric 0.0338 +- 0.0108
+
+NIGD+, all (130 instances; signed-rank on per-instance means; per-cell +/=/-):
+  Low Discrepancy vs Random: win (per-cell 15/5/0, p = 4.46e-23, p_holm = 2.68e-22, r = 1.000, large)
+  Low Discrepancy vs Grid: win (per-cell 8/6/6, p = 4.2e-12, p_holm = 2e-11, r = 0.701, large)
+  Low Discrepancy vs Barycentric: win (per-cell 10/5/5, p = 3.99e-12, p_holm = 2e-11, r = 0.701, large)
+  Random vs Grid: win (per-cell 7/5/8, p = 0.000396, p_holm = 0.000793, r = 0.358, medium)
+  Random vs Barycentric: win (per-cell 10/5/5, p = 4.2e-12, p_holm = 2e-11, r = 0.701, large)
+  Grid vs Barycentric: win (per-cell 10/8/2, p = 0.00375, p_holm = 0.00375, r = 0.293, medium)
+
+NIGD+, m2 (50 instances; signed-rank on per-instance means; per-cell +/=/-):
+  Low Discrepancy vs Random: win (per-cell 5/0/0, p = 1.78e-15, p_holm = 1.07e-14, r = 1.000, large)
+  Low Discrepancy vs Grid: loss (per-cell 0/0/5, p = 1.78e-15, p_holm = 1.07e-14, r = -1.000, large)
+  Low Discrepancy vs Barycentric: loss (per-cell 0/0/5, p = 8.88e-15, p_holm = 1.78e-14, r = -0.995, large)
+  Random vs Grid: loss (per-cell 0/0/5, p = 1.78e-15, p_holm = 1.07e-14, r = -1.000, large)
+  Random vs Barycentric: loss (per-cell 0/0/5, p = 1.78e-15, p_holm = 1.07e-14, r = -1.000, large)
+  Grid vs Barycentric: win (per-cell 4/1/0, p = 0.0112, p_holm = 0.0112, r = 0.409, medium)
+
+NIGD+, m3 (50 instances; signed-rank on per-instance means; per-cell +/=/-):
+  Low Discrepancy vs Random: win (per-cell 5/0/0, p = 1.78e-15, p_holm = 1.07e-14, r = 1.000, large)
+  Low Discrepancy vs Grid: win (per-cell 3/1/1, p = 1.78e-15, p_holm = 1.07e-14, r = 1.000, large)
+  Low Discrepancy vs Barycentric: win (per-cell 5/0/0, p = 1.78e-15, p_holm = 1.07e-14, r = 1.000, large)
+  Random vs Grid: win (per-cell 2/0/3, p = 0.00253, p_holm = 0.00253, r = 0.482, large)
+  Random vs Barycentric: win (per-cell 5/0/0, p = 1.78e-15, p_holm = 1.07e-14, r = 1.000, large)
+  Grid vs Barycentric: win (per-cell 4/1/0, p = 1.78e-15, p_holm = 1.07e-14, r = 1.000, large)
+
+NIGD+, m4 (25 instances; signed-rank on per-instance means; per-cell +/=/-):
+  Low Discrepancy vs Random: win (per-cell 5/0/0, p = 5.96e-08, p_holm = 3.58e-07, r = 1.000, large)
+  Low Discrepancy vs Grid: win (per-cell 5/0/0, p = 5.96e-08, p_holm = 3.58e-07, r = 1.000, large)
+  Low Discrepancy vs Barycentric: win (per-cell 5/0/0, p = 5.96e-08, p_holm = 3.58e-07, r = 1.000, large)
+  Random vs Grid: win (per-cell 5/0/0, p = 5.96e-08, p_holm = 3.58e-07, r = 1.000, large)
+  Random vs Barycentric: win (per-cell 5/0/0, p = 5.96e-08, p_holm = 3.58e-07, r = 1.000, large)
+  Grid vs Barycentric: loss (per-cell 2/1/2, p = 0.000631, p_holm = 0.000631, r = -0.742, large)
+
+NIGD+, m5 (5 instances; signed-rank on per-instance means; per-cell +/=/-):
+  Low Discrepancy vs Random: no sig. diff. (per-cell 0/5/0, p = 0.0625, p_holm = 0.375, r = 1.000, large)
+  Low Discrepancy vs Grid: no sig. diff. (per-cell 0/5/0, p = 0.0625, p_holm = 0.375, r = 1.000, large)
+  Low Discrepancy vs Barycentric: no sig. diff. (per-cell 0/5/0, p = 0.0625, p_holm = 0.375, r = 1.000, large)
+  Random vs Grid: no sig. diff. (per-cell 0/5/0, p = 0.0625, p_holm = 0.375, r = 1.000, large)
+  Random vs Barycentric: no sig. diff. (per-cell 0/5/0, p = 0.0625, p_holm = 0.375, r = 1.000, large)
+  Grid vs Barycentric: no sig. diff. (per-cell 0/5/0, p = 0.0625, p_holm = 0.375, r = -1.000, large)

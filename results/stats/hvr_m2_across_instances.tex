@@ -1,0 +1,19 @@
+% Requires \usepackage{booktabs}
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Two-sided Wilcoxon signed-rank tests of HVR (higher is better) over 50 instances, $m = 2$, paired by instance on each instance's mean over its five weight counts. Median: median of those means. $+/\approx/-$: cells (objectives $\times$ weight count) in which A is significantly better/not different/worse (per-cell signed-rank tests, Holm-adjusted per cell). $p_{\mathrm{Holm}}$: Holm-adjusted over the 6 pairs, bold if below 0.05. $r$: matched-pairs rank-biserial correlation, positive if A is better. $+$/$-$: A significantly better/worse than B; $\approx$: no significant difference. N/S/M/L: negligible/small/medium/large effect (Vargha and Delaney thresholds on $r = 2\hat{A}_{12} - 1$).}
+\label{tab:hvr_m2_across_instances}
+\begin{tabular}{llrrrrrrc}
+\toprule
+A & B & Median A & Median B & $+/\approx/-$ & $p$ & $p_{\mathrm{Holm}}$ & $r$ &  \\
+\midrule
+Low Discrepancy & Random & 0.9994 & 0.9991 & 5/0/0 & $1.8\times10^{-15}$ & $\mathbf{1.1\times10^{-14}}$ & 1.000 (L) & $+$ \\
+Low Discrepancy & Grid & 0.9994 & 0.9995 & 0/0/5 & $1.8\times10^{-15}$ & $\mathbf{1.1\times10^{-14}}$ & -1.000 (L) & $-$ \\
+Low Discrepancy & Barycentric & 0.9994 & 0.9994 & 0/0/5 & $1.8\times10^{-15}$ & $\mathbf{1.1\times10^{-14}}$ & -1.000 (L) & $-$ \\
+Random & Grid & 0.9991 & 0.9995 & 0/0/5 & $1.8\times10^{-15}$ & $\mathbf{1.1\times10^{-14}}$ & -1.000 (L) & $-$ \\
+Random & Barycentric & 0.9991 & 0.9994 & 0/0/5 & $1.8\times10^{-15}$ & $\mathbf{1.1\times10^{-14}}$ & -1.000 (L) & $-$ \\
+Grid & Barycentric & 0.9995 & 0.9994 & 4/1/0 & $2.6\times10^{-12}$ & $\mathbf{2.6\times10^{-12}}$ & 0.956 (L) & $+$ \\
+\bottomrule
+\end{tabular}
+\end{table}

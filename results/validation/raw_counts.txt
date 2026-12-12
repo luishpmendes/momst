@@ -1,0 +1,4 @@
+fronts 13000
+hypervolume 260
+instances 134
+logs 2
