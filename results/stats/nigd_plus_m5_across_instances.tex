@@ -2,18 +2,22 @@
 \begin{table}[htbp]
 \centering
 \footnotesize
-\caption{Two-sided Wilcoxon signed-rank tests of NIGD$^+$ (lower is better) over 5 instances, $m = 5$, paired by instance on each instance's mean over its five weight counts. Median: median of those means. $+/\approx/-$: cells (objectives $\times$ weight count) in which A is significantly better/not different/worse (per-cell signed-rank tests, Holm-adjusted per cell). $p_{\mathrm{Holm}}$: Holm-adjusted over the 6 pairs, bold if below 0.05. $r$: matched-pairs rank-biserial correlation, positive if A is better. $+$/$-$: A significantly better/worse than B; $\approx$: no significant difference. N/S/M/L: negligible/small/medium/large effect (Vargha and Delaney thresholds on $r = 2\hat{A}_{12} - 1$).}
+\caption{Two-sided Wilcoxon signed-rank tests of NIGD$^+$ (lower is better) over 5 instances, $m = 5$, paired by instance on each instance's mean over its five weight counts. Median: median of those means. $+/\approx/-$: cells (objectives $\times$ weight count) in which A is significantly better/not different/worse (per-cell signed-rank tests, Holm-adjusted per cell). $p_{\mathrm{Holm}}$: Holm-adjusted over the 10 pairs, bold if below 0.05. $r$: matched-pairs rank-biserial correlation, positive if A is better. $+$/$-$: A significantly better/worse than B; $\approx$: no significant difference. N/S/M/L: negligible/small/medium/large effect (Vargha and Delaney thresholds on $r = 2\hat{A}_{12} - 1$).}
 \label{tab:nigd_plus_m5_across_instances}
 \begin{tabular}{llrrrrrrc}
 \toprule
 A & B & Median A & Median B & $+/\approx/-$ & $p$ & $p_{\mathrm{Holm}}$ & $r$ &  \\
 \midrule
-Low Discrepancy & Random & 0.02515 & 0.02588 & 0/5/0 & $0.0625$ & $0.375$ & 1.000 (L) & $\approx$ \\
-Low Discrepancy & Grid & 0.02515 & 0.06255 & 0/5/0 & $0.0625$ & $0.375$ & 1.000 (L) & $\approx$ \\
-Low Discrepancy & Barycentric & 0.02515 & 0.03300 & 0/5/0 & $0.0625$ & $0.375$ & 1.000 (L) & $\approx$ \\
-Random & Grid & 0.02588 & 0.06255 & 0/5/0 & $0.0625$ & $0.375$ & 1.000 (L) & $\approx$ \\
-Random & Barycentric & 0.02588 & 0.03300 & 0/5/0 & $0.0625$ & $0.375$ & 1.000 (L) & $\approx$ \\
-Grid & Barycentric & 0.06255 & 0.03300 & 0/5/0 & $0.0625$ & $0.375$ & -1.000 (L) & $\approx$ \\
+Low Discrepancy & Random & 0.02504 & 0.02603 & 0/5/0 & $0.0625$ & $0.625$ & 1.000 (L) & $\approx$ \\
+Low Discrepancy & Grid & 0.02504 & 0.06192 & 0/5/0 & $0.0625$ & $0.625$ & 1.000 (L) & $\approx$ \\
+Low Discrepancy & Canonical Barycentric & 0.02504 & 0.02880 & 0/5/0 & $0.0625$ & $0.625$ & 1.000 (L) & $\approx$ \\
+Low Discrepancy & Barycentric & 0.02504 & 0.03305 & 0/5/0 & $0.0625$ & $0.625$ & 1.000 (L) & $\approx$ \\
+Random & Grid & 0.02603 & 0.06192 & 0/5/0 & $0.0625$ & $0.625$ & 1.000 (L) & $\approx$ \\
+Random & Canonical Barycentric & 0.02603 & 0.02880 & 0/5/0 & $0.0625$ & $0.625$ & 1.000 (L) & $\approx$ \\
+Random & Barycentric & 0.02603 & 0.03305 & 0/5/0 & $0.0625$ & $0.625$ & 1.000 (L) & $\approx$ \\
+Grid & Canonical Barycentric & 0.06192 & 0.02880 & 0/5/0 & $0.0625$ & $0.625$ & -1.000 (L) & $\approx$ \\
+Grid & Barycentric & 0.06192 & 0.03305 & 0/5/0 & $0.0625$ & $0.625$ & -1.000 (L) & $\approx$ \\
+Canonical Barycentric & Barycentric & 0.02880 & 0.03305 & 0/5/0 & $0.0625$ & $0.625$ & 1.000 (L) & $\approx$ \\
 \bottomrule
 \end{tabular}
 \end{table}

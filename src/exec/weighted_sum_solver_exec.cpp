@@ -20,7 +20,7 @@ int main(int argc, char *argv[]) {
         if (arg_parser.option_value(option).empty()) {
             std::cerr << "./weighted_sum_solver_exec "
                       << "--instance <instance_filename> "
-                      << "--method <barycentric|grid|'low discrepancy'|random> "
+                      << "--method <barycentric|'canonical barycentric'|grid|'low discrepancy'|random> "
                       << "--num-weights <num_weights> --seed <seed> "
                       << "--snapshots <snapshots_filename>" << std::endl;
             return 1;

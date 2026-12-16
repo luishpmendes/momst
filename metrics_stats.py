@@ -5,7 +5,7 @@ $RESULTS_DIR/csv/configurations.csv; writes CSV and LaTeX tables and a text
 summary to $RESULTS_DIR/stats.
 
 ../motsp compares the 30 independent runs of two solvers on each instance
-with a rank-sum test. Here three methods are deterministic: their five runs
+with a rank-sum test. Here four methods are deterministic: their five runs
 are one front repeated, and testing them as five observations would be
 pseudoreplication. The unit is therefore the configuration value (the
 single value, or random's median over its runs, see results_aggregator.py),
@@ -14,11 +14,11 @@ and the replicates are instances:
 * Per cell (number of objectives m x weight-count level, 20 cells), in
   place of ../motsp's per-instance tables: a signed-rank test paired by
   instance (50, 50, 25 and 5 instances for m = 2..5), Holm-adjusted over the
-  6 pairs of the cell.
+  10 pairs of the cell.
 * Across instances, per group (all, m = 2..5), as in ../motsp: a signed-rank
   test paired by instance on each instance's mean over its five weight
   counts (design levels, not replicates, so averaged rather than taking a
-  median), Holm-adjusted over the 6 pairs; the win/tie/loss counts are the
+  median), Holm-adjusted over the 10 pairs; the win/tie/loss counts are the
   group's per-cell outcomes.
 
 With 5 instances, an m = 5 cell cannot reach p < 0.05 (the smallest
@@ -33,8 +33,9 @@ from scipy.stats import rankdata, wilcoxon
 
 from study import num_weights, results
 
-order = ["low discrepancy", "random", "grid", "barycentric"]
-labels = {"low discrepancy": "Low Discrepancy", "random": "Random", "grid": "Grid", "barycentric": "Barycentric"}
+order = ["low discrepancy", "random", "grid", "canonical barycentric", "barycentric"]
+labels = {"low discrepancy": "Low Discrepancy", "random": "Random", "grid": "Grid",
+          "canonical barycentric": "Canonical Barycentric", "barycentric": "Barycentric"}
 groups = {"all": [2, 3, 4, 5], "m2": [2], "m3": [3], "m4": [4], "m5": [5]}
 pairs = list(combinations(order, 2))
 
@@ -42,7 +43,7 @@ ALPHA = 0.05
 OUTCOME_SYMBOLS = {"win": "$+$", "loss": "$-$", "no sig. diff.": "$\\approx$"}
 
 
-# From ../motsp/metrics_stats.py, unchanged.
+# From ../motsp/metrics_stats.py, unchanged except for signed_rank_test's d.size < 2 guard.
 def holm(p_values):
     # Holm (1979) step-down adjusted p-values; NaN (test not run) stays NaN and is left out of the family.
     p = np.asarray(p_values, dtype=float)
@@ -59,7 +60,8 @@ def signed_rank_test(a, b, maximize):
     # W, two-sided p, and the matched-pairs rank-biserial r (Kerby 2014), positive when a is better.
     d = np.asarray(a, dtype=float) - np.asarray(b, dtype=float)
     d = d if maximize else -d
-    if d.size == 0:
+    # One pair cannot be tested (scipy rejects a lone zero difference), like none.
+    if d.size < 2:
         return np.nan, np.nan, np.nan
     # zsplit: ranks of zero differences are split evenly between both sides (Demsar 2006).
     w, p = wilcoxon(d, zero_method="zsplit", alternative="two-sided")
@@ -126,6 +128,7 @@ assert np.allclose(holm([0.01, 0.04, 0.03, 0.005]), [0.03, 0.06, 0.06, 0.02])
 assert signed_rank_test([2.0, 3.0, 4.0], [1.0, 1.0, 1.0], True)[2] == 1.0 \
     and signed_rank_test([2.0, 3.0, 4.0], [1.0, 1.0, 1.0], False)[2] == -1.0
 assert signed_rank_test([1.0] * 15, [1.0] * 15, True)[1:] == (1.0, 0.0)
+assert np.isnan(signed_rank_test([1.0], [1.0], True)).all()
 # The m = 5 cells: five instances cannot reach significance.
 assert signed_rank_test([2.0, 3.0, 4.0, 5.0, 6.0], [1.0] * 5, True)[1] == 0.0625
 

@@ -1,7 +1,11 @@
 algorithm_a,algorithm_b,n_instances,median_a,median_b,wins,no_diff,losses,W,p_raw,p_holm,r_rb,magnitude,outcome
-Low Discrepancy,Random,5,0.9078116666639666,0.9057718482205598,0,5,0,0.0,0.0625,0.375,1.0,large,no sig. diff.
-Low Discrepancy,Grid,5,0.9078116666639666,0.8847522032021506,0,5,0,0.0,0.0625,0.375,1.0,large,no sig. diff.
-Low Discrepancy,Barycentric,5,0.9078116666639666,0.7696870402369012,0,5,0,0.0,0.0625,0.375,1.0,large,no sig. diff.
-Random,Grid,5,0.9057718482205598,0.8847522032021506,0,5,0,0.0,0.0625,0.375,1.0,large,no sig. diff.
-Random,Barycentric,5,0.9057718482205598,0.7696870402369012,0,5,0,0.0,0.0625,0.375,1.0,large,no sig. diff.
-Grid,Barycentric,5,0.8847522032021506,0.7696870402369012,0,5,0,0.0,0.0625,0.375,1.0,large,no sig. diff.
+Low Discrepancy,Random,5,0.9074204990077531,0.9053815595032593,0,5,0,0.0,0.0625,0.625,1.0,large,no sig. diff.
+Low Discrepancy,Grid,5,0.9074204990077531,0.884370971655603,0,5,0,0.0,0.0625,0.625,1.0,large,no sig. diff.
+Low Discrepancy,Canonical Barycentric,5,0.9074204990077531,0.797198367845511,0,5,0,0.0,0.0625,0.625,1.0,large,no sig. diff.
+Low Discrepancy,Barycentric,5,0.9074204990077531,0.7693553892055217,0,5,0,0.0,0.0625,0.625,1.0,large,no sig. diff.
+Random,Grid,5,0.9053815595032593,0.884370971655603,0,5,0,0.0,0.0625,0.625,1.0,large,no sig. diff.
+Random,Canonical Barycentric,5,0.9053815595032593,0.797198367845511,0,5,0,0.0,0.0625,0.625,1.0,large,no sig. diff.
+Random,Barycentric,5,0.9053815595032593,0.7693553892055217,0,5,0,0.0,0.0625,0.625,1.0,large,no sig. diff.
+Grid,Canonical Barycentric,5,0.884370971655603,0.797198367845511,0,5,0,0.0,0.0625,0.625,1.0,large,no sig. diff.
+Grid,Barycentric,5,0.884370971655603,0.7693553892055217,0,5,0,0.0,0.0625,0.625,1.0,large,no sig. diff.
+Canonical Barycentric,Barycentric,5,0.797198367845511,0.7693553892055217,0,5,0,0.0,0.0625,0.625,1.0,large,no sig. diff.

@@ -11,8 +11,9 @@
 
 namespace {
 
-const std::vector<std::string> methods = {"barycentric", "grid",
-                                          "low discrepancy", "random"};
+const std::vector<std::string> methods = {
+    "barycentric", "canonical barycentric", "grid", "low discrepancy",
+    "random"};
 // The study's weight counts per number of objectives; "grid" needs
 // C(H + m - 1, m - 1) weights.
 const std::map<unsigned, std::vector<unsigned>> counts = {
@@ -309,6 +310,18 @@ int main() {
     assert(thrown);
 
     std::cout << "Snapshot schedule OK" << std::endl;
+
+    // (g) The two barycentric variants coincide for two objectives, where the
+    // complementary simplex is the canonical one.
+    for (unsigned k = 2; k <= 400; k++) {
+        std::mt19937 rng_1(1), rng_2(1);
+
+        assert(pagmo::decomposition_weights(2, k, "canonical barycentric",
+                                            rng_1) ==
+               pagmo::decomposition_weights(2, k, "barycentric", rng_2));
+    }
+
+    std::cout << "Barycentric variants coincide for m = 2 OK" << std::endl;
 
     std::cout << std::endl << "Weighted Sum Solver Test PASSED" << std::endl;
 

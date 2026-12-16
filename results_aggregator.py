@@ -82,6 +82,12 @@ runs.to_csv(os.path.join(out, "runs.csv"), index=False)
 deterministic = snapshots[snapshots["method"] != "random"]
 assert (deterministic.groupby(keys + ["snapshot"], observed=True)[["hvr", "nigd_plus", "num_nondominated"]]
         .nunique() == 1).all().all(), "a deterministic method gave different fronts across runs"
+# For two objectives the complementary simplex is the canonical one, so the
+# two barycentric variants generate the same weights and fronts.
+pair = snapshots[(snapshots["num_objectives"] == 2)
+                 & snapshots["method"].isin(["barycentric", "canonical barycentric"])]
+assert (pair.groupby(["instance", "num_weights", "seed", "snapshot"])[["hvr", "nigd_plus", "num_nondominated"]]
+        .nunique() == 1).all().all(), "the barycentric variants differ for m = 2"
 
 # One observation per configuration (and snapshot): the median over runs,
 # which for the deterministic methods is their single value; time is the

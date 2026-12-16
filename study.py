@@ -7,7 +7,7 @@ import os
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
-methods = ["barycentric", "grid", "low discrepancy", "random"]
+methods = ["barycentric", "canonical barycentric", "grid", "low discrepancy", "random"]
 # Valid "grid" sizes C(H + m - 1, m - 1) for m objectives, as levels 1-5.
 num_weights = {2: [21, 45, 91, 190, 378], 3: [21, 45, 91, 190, 378],
                4: [20, 35, 84, 165, 364], 5: [15, 35, 70, 210, 330]}

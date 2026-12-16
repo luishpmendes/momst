@@ -32,9 +32,13 @@ from study import results
 plots = os.path.join(results, "plots")
 os.makedirs(plots, exist_ok=True)
 
-order = ["low discrepancy", "random", "grid", "barycentric"]
-labels = {"low discrepancy": "Low Discrepancy", "random": "Random", "grid": "Grid", "barycentric": "Barycentric"}
-colors = {"low discrepancy": "#e66101", "random": "#fdb863", "grid": "#b2abd2", "barycentric": "#5e3c99"}
+order = ["low discrepancy", "random", "grid", "canonical barycentric", "barycentric"]
+labels = {"low discrepancy": "Low Discrepancy", "random": "Random", "grid": "Grid",
+          "canonical barycentric": "Canonical Barycentric", "barycentric": "Barycentric"}
+# Five OKLab lightness levels (0.44-0.78), so the methods stay apart in grayscale
+# and photocopies; every pair is also apart under protanopia and deuteranopia.
+colors = {"low discrepancy": "#8b2938", "random": "#bd6922", "grid": "#53d29e",
+          "canonical barycentric": "#4ba3ea", "barycentric": "#2062cc"}
 indicators = {"hvr": "Hypervolume Ratio", "nigd_plus": "Normalized Modified Inverted Generational Distance"}
 # Axis labels: the full NIGD+ name is too long for a line plot's y axis.
 short = {"hvr": "HVR", "nigd_plus": "NIGD$^+$"}
@@ -52,7 +56,7 @@ mean_style = {
     "grid.color": "#e7e7e7", "grid.linewidth": 0.6, "xtick.color": "#666666", "ytick.color": "#666666",
     "legend.frameon": False, "savefig.dpi": 300, "pdf.fonttype": 42,
 }
-mean_markers = {"barycentric": "o", "grid": "s", "low discrepancy": "^", "random": "D"}
+mean_markers = {"barycentric": "o", "canonical barycentric": "v", "grid": "s", "low discrepancy": "^", "random": "D"}
 
 
 def save(fig, name):
@@ -112,8 +116,10 @@ def raincloud(indicator):
     plt.tick_params(axis="x", which="both", labelsize="large")
     plt.grid(alpha=0.5, color="gray", linestyle="dashed", linewidth=0.5, which="both")
     # ptitprince ignores the palette of list data and colours the violins from the colour cycle.
+    # No edge and no desaturation: the violins wear the palette's exact colours, without dark outlines.
     with sns.color_palette(palette):
-        pt.half_violinplot(data=data, palette=palette, orient="h", width=0.6, cut=0.0, inner=None)
+        pt.half_violinplot(data=data, palette=palette, orient="h", width=0.6, cut=0.0, inner=None,
+                           linewidth=0, saturation=1)
     sns.stripplot(data=data, palette=palette, orient="h", size=2, zorder=0)
     sns.boxplot(data=data, orient="h", width=0.20, color="black", zorder=10, showcaps=True,
                 boxprops={"facecolor": "none", "zorder": 10}, showfliers=True,
@@ -129,8 +135,8 @@ def mean_plot(indicator, axis):
     with plt.rc_context(mean_style):
         fig, ax = plt.subplots(figsize=(4.2, 3.2), layout="constrained")
         for i, (method, (x, values)) in enumerate(series(indicator, axis).items()):
-            # A small dodge keeps the four methods' bars apart.
-            shift = 1.5 - i
+            # A small dodge keeps the methods' bars apart.
+            shift = (len(order) - 1) / 2 - i
             xs = x * 10 ** (0.006 * shift) if log_x else x + 0.05 * shift
             ax.errorbar(xs, [v.mean() for v in values], yerr=[v.std(ddof=1) for v in values],
                         color=colors[method], marker=mean_markers[method], markersize=3.5, linewidth=1.0,
@@ -164,8 +170,8 @@ def median_plot(indicator, axis):
     for method, (x, _) in data.items():
         plt.fill_between(x, quartiles[method][:, 0], quartiles[method][:, 2], color=colors[method], alpha=0.25)
     for i, (method, (x, _)) in enumerate(data.items()):
-        plt.plot(x, quartiles[method][:, 1], label=labels[method], marker=(i + 3, 2, 0), color=colors[method],
-                 alpha=0.75)
+        # Opaque, so each line keeps its palette lightness in grayscale.
+        plt.plot(x, quartiles[method][:, 1], label=labels[method], marker=(i + 3, 2, 0), color=colors[method])
     ax = plt.gca()
     if log_x:
         plt.xscale("log")

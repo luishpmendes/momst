@@ -3,7 +3,7 @@ resumably. Configuration comes from the environment, as set by run.sh:
 RESULTS_DIR (results), INSTANCES (all 130, space-separated), NUM_RUNS (5) and
 WORKERS (4).
 
-Solve stage: one job is (instance, weight count, seed); its four methods run
+Solve stage: one job is (instance, weight count, seed); its methods run
 back to back on the job's worker, each pinned to that worker's core with
 taskset, in an order rotated by the run index. A run whose file exists is
 skipped: weighted_sum_solver_exec writes it under a temporary name and renames
